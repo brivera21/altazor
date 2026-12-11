@@ -96,7 +96,6 @@ button{font:inherit;color:inherit}
 .lineb .k{font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
 .lineb .seq{font-family:var(--mono);font-size:.92rem;overflow-wrap:anywhere}
 .lineb .seq b{background:var(--branch-soft);border-radius:3px;padding:0 3px;font-weight:500}
-.keys{color:var(--muted);font-size:.85rem}
 .menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px}
 .choice{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:22px 20px;cursor:pointer;display:grid;gap:6px}
 .choice:hover{border-color:var(--accent)}
@@ -173,14 +172,15 @@ button{font:inherit;color:inherit}
       <div class="sibs" id="sibs" hidden></div>
       <div class="nextl" id="nextl" hidden></div>
       <div class="lineb" id="lineb" hidden><div class="k">Side line</div><div class="seq" id="seq"></div></div>
-      <div class="keys">The arrow keys do the same.</div>
     </div>
   </div>
 </section>
+<div id="about">
 <p class="note">Classic games and opening trees, walked with four arrows. In a game, up and down move through the moves, right shows what an engine would have played instead, and left returns to the move that was played. In an opening, up follows the main line and the side arrows step through the other named moves.</p>
 <details class="sources"><summary>Sources</summary>
 <p class="method">Game scores follow the published record of each game. Side lines and evaluations are from Stockfish 16 at depth 18. The opening trees follow standard theory, and every line was replayed for legality.</p>
 </details>
+</div>
 
 <footer class="site"><a href="index.html">Altazor</a> &middot; <a href="chess.html">Chess</a> &middot; Miscellaneous</footer>
 </div>
@@ -324,7 +324,7 @@ function move(dir){
   else return;
   render();
 }
-function show(id){ for (const s of ['menu','home','ohome','view']) $(s).hidden = s!==id; window.scrollTo(0,0); }
+function show(id){ for (const s of ['menu','home','ohome','view']) $(s).hidden = s!==id; $('about').hidden = id!=='menu'; window.scrollTo(0,0); }
 function go(where){ G=null; T=null; show(where); try{ history.replaceState(null,'','#'+(where==='menu'?'':where==='home'?'games':'openings')); }catch(e){} }
 function openTree(id){
   T = TREES.find(t=>t.id===id); if (!T) return; G = null;
