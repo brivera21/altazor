@@ -12,7 +12,7 @@ title: Chess
 <div class="chess-cols">
 <div>
 <h2>Openings</h2>
-<p><a href="openings.html">Openings by Frequency</a></p>
+<p><a href="openings.html">Openings Map</a></p>
 <p><a href="ruy-lopez.html">The Ruy Lopez</a></p>
 <p><a href="scout.html">S.C.O.U.T.</a></p>
 </div>
