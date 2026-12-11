@@ -101,8 +101,8 @@ def main():
                "color": nd["c"], "right": f"{nd['a']:.1f}%"} for nd in roots]
 
     config = {
-        "title": "Openings by Frequency · Altazor",
-        "heading": "Openings by Frequency",
+        "title": "Openings Map · Altazor",
+        "heading": "Openings Map",
         "lede": "The opening tree of 3.9 million games. Ring position is the move "
                 "number and arc size how often the line is played, as a share of all "
                 "games; gaps are the lines rarer than the tree's cutoff. A click on an "
