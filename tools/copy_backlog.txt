@@ -9,7 +9,6 @@ opening-terms.html
 palme-dor.html
 premios-ariel.html
 red-mars.html
-rook-endgames.html
 rook-endings.html
 scifi-hundred.html
 solar-system-2312.html

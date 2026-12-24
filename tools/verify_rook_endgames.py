@@ -20,6 +20,11 @@ from pathlib import Path
 
 import chess
 
+# Retired in December 2026 together with tools/build_rook_endgames.py. The page
+# this script checked was replaced by the Rook Endgame Trainer.
+print("verify_rook_endgames.py is retired: rook-endgames.html is now the Rook Endgame Trainer.")
+sys.exit(0)
+
 ROOT = Path(__file__).resolve().parent.parent
 PAGE = ROOT / "rook-endgames.html"
 fails, notes = [], []

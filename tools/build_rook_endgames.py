@@ -21,6 +21,12 @@ Usage: python3 build_rook_endings.py
 import json
 from pathlib import Path
 
+# Retired in December 2026. rook-endgames.html is now the Rook Endgame Trainer,
+# which is built outside this repository, and running this script would
+# overwrite it. Remove the two lines below to bring this page back.
+if __name__ == "__main__":
+    raise SystemExit("build_rook_endgames.py is retired: rook-endgames.html is now the Rook Endgame Trainer.")
+
 OUT = Path(__file__).parent.parent / "rook-endgames.html"
 
 POSITIONS = [
