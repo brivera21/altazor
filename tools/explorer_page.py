@@ -11,6 +11,8 @@ rootBoard, rootStat, startCrumb, legend [{i,label,color,right}], out.
 
 import json
 
+from chess_style import SQ_LIGHT, SQ_DARK, PIECE_SPRITE
+
 TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -97,18 +99,15 @@ DATA.forEach(d=>{ d.kids.sort((x,y)=>DATA[y].g-DATA[x].g); });
 const ROOTKIDS = DATA.map((d,i)=>i).filter(i=>DATA[i].par<0).sort((x,y)=>DATA[y].g-DATA[x].g);
 const fmt = n => Math.round(n).toLocaleString('en-US');
 
-const GLYPH = {K:'\\u265A',Q:'\\u265B',R:'\\u265C',B:'\\u265D',N:'\\u265E',P:'\\u265F'};
 function drawBoard(b){
   let s='';
   for(let r=0;r<8;r++) for(let c=0;c<8;c++){
-    s+=`<rect x="${c}" y="${r}" width="1" height="1" fill="${(r+c)%2?'#8a6a4f':'#c9ab8a'}"/>`;
+    s+=`<rect x="${c}" y="${r}" width="1" height="1" fill="${(r+c)%2?'__SQ_DARK__':'__SQ_LIGHT__'}"/>`;
   }
   for(let r=0;r<8;r++) for(let c=0;c<8;c++){
     const p=b[r*8+c]; if(p==='.') continue;
     const white = p===p.toUpperCase();
-    s+=`<text x="${c+0.5}" y="${r+0.86}" text-anchor="middle" font-size="0.9"
-      fill="${white?'#f7f3ec':'#141210'}" stroke="${white?'#3a3a3a':'#c9ab8a'}"
-      stroke-width="0.022">${GLYPH[p.toUpperCase()]}</text>`;
+    s+=`<use href="#pc-${white?'w':'b'}${p.toUpperCase()}" x="${c}" y="${r}" width="1" height="1"/>`;
   }
   document.getElementById('board').innerHTML = s;
 }
@@ -250,6 +249,7 @@ for(const item of CFG.legend){
 }
 render(); showRoot();
 </script>
+__SPRITE__
 </body>
 </html>
 """
@@ -266,7 +266,9 @@ def render_page(config, nodes):
         separators=(",", ":"),
     )
     return (
-        TEMPLATE.replace("__TITLE__", config["title"])
+        TEMPLATE.replace("__SQ_LIGHT__", SQ_LIGHT).replace("__SQ_DARK__", SQ_DARK)
+        .replace("__SPRITE__", PIECE_SPRITE)
+        .replace("__TITLE__", config["title"])
         .replace("__HEADING__", config["heading"])
         .replace("__LEDE__", config["lede"])
         .replace("__NOTE__", config["note"])

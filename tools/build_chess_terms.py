@@ -39,6 +39,7 @@ import chess
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from chess_pages_data import PAGES as DATA  # noqa: E402
+from chess_style import SQ_LIGHT, SQ_DARK, PIECE_SPRITE  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 UPLOADS = pathlib.Path("/root/.claude/uploads/f95ea291-68fe-5058-9839-3897087404c1")
@@ -95,8 +96,8 @@ def terms_block(path):
 CSS = """
 :root { --bg:#121212; --panel:#1a1a1a; --text:#e6e6e6; --muted:#9a9a9a;
         --line:#2b2b2b; --accent:#58a6ff;
-        --sq-light:#a9b2be; --sq-dark:#5a6472;
-        --subject:#f09b28; --target:#e0684b; --plan:#58a6ff; --zone:#f5d49a; }
+        --sq-light:__SQ_LIGHT__; --sq-dark:__SQ_DARK__;
+        --subject:#f08a1c; --target:#e04a36; --plan:#3d93f5; --zone:#ffe14d; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--text);
   font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
@@ -139,28 +140,28 @@ h1 { margin:0 0 14px; font-size:26px; }
 .sq.l { background:var(--sq-light); }
 .sq.d { background:var(--sq-dark); }
 .sq[data-mark]::after { content:""; position:absolute; inset:0;
-  box-shadow:inset 0 0 0 3px currentColor; background:currentColor; opacity:.38; }
+  box-shadow:inset 0 0 0 3px currentColor; background:currentColor; opacity:.62; }
 .sq[data-mark="subject"] { color:var(--subject); }
 .sq[data-mark="target"] { color:var(--target); }
 .sq[data-mark="plan"] { color:var(--plan); }
 .sq[data-mark="zone"] { color:var(--zone); }
-.sq[data-mark="zone"]::after { opacity:.30; }
+.sq[data-mark="zone"]::after { opacity:.58; }
 .heat { position:absolute; inset:0; background:var(--subject); pointer-events:none; }
 .num { position:relative; z-index:1; font-size:min(4.2vw, 21px); font-weight:650;
   color:#101316; font-variant-numeric:tabular-nums; }
-.pc { position:relative; z-index:1; font-size:min(10vw, 56px); line-height:1; user-select:none; }
-.pc.w { color:#f6f6f4; -webkit-text-stroke:1.3px #15181c; text-shadow:0 0 1px #15181c; }
-.pc.b { color:#15181c; text-shadow:0 0 2px rgba(255,255,255,.35); }
+.pc { position:relative; z-index:1; display:block; width:100%; height:100%; user-select:none; }
+.pc svg { display:block; width:100%; height:100%; }
 
 .turn { font-size:13px; color:var(--muted); margin:10px 0 0 1.4em; }
 .legend { display:flex; flex-wrap:wrap; gap:6px 18px; margin:12px 0 0 1.4em; }
 .legend div { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--muted); }
-.swatch { width:13px; height:13px; border-radius:3px; background:currentColor; opacity:.6;
+.swatch { width:13px; height:13px; border-radius:3px; background:currentColor; opacity:.9;
   box-shadow:inset 0 0 0 2px currentColor; }
 .sw-subject { color:var(--subject); }
 .sw-target { color:var(--target); }
 .sw-plan { color:var(--plan); }
 .sw-zone { color:var(--zone); }
+.sw-zone.low { color:var(--sq-light); }   /* the pale end of a heat map */
 
 .text { flex:1 1 300px; margin:0; max-width:60ch; }
 .text h2 { font-size:21px; margin:0 0 2px; font-weight:650; }
@@ -181,9 +182,6 @@ footer.site a:hover { color:var(--accent); }
   .chip { border-radius:999px; }
   .boardcol { --bs:min(calc(100vw - 64px), 520px); }
   .text { margin-top:14px; }
-}
-@media (max-width:520px) {
-  .pc.w { -webkit-text-stroke:.8px #15181c; }
 }
 """
 
@@ -277,8 +275,10 @@ function drawBoard(term) {
       const p = pieces[name];
       if (p) {
         const span = document.createElement("span");
-        span.className = "pc " + (p === p.toUpperCase() ? "w" : "b");
-        span.textContent = GLYPH[p.toLowerCase()];
+        const side = p === p.toUpperCase() ? "w" : "b";
+        span.className = "pc " + side;
+        span.dataset.p = p.toLowerCase();
+        span.innerHTML = '<svg viewBox="0 0 45 45"><use href="#pc-' + side + p.toUpperCase() + '"/></svg>';
         sq.appendChild(span);
       } else if (sq.dataset.n !== undefined) {
         const n = document.createElement("span");
@@ -304,7 +304,7 @@ function render(index) {
   term.legend.forEach(([kind, label]) => {
     const row = document.createElement("div");
     const sw = document.createElement("span");
-    sw.className = "swatch sw-" + kind;
+    sw.className = "swatch sw-" + kind + (term.numbers && kind === "zone" ? " low" : "");
     row.appendChild(sw);
     row.appendChild(document.createTextNode(label));
     legend.appendChild(row);
@@ -378,7 +378,7 @@ window.__terms = function (q) {
     a1: document.querySelector('#board .sq[data-sq="a1"]').className,
     h1: document.querySelector('#board .sq[data-sq="h1"]').className,
     pieces: sq.filter(s => s.querySelector(".pc")).map(s => s.dataset.sq + ":" +
-      (s.querySelector(".pc").classList.contains("w") ? "w" : "b") + s.querySelector(".pc").textContent),
+      (s.querySelector(".pc").classList.contains("w") ? "w" : "b") + GLYPH[s.querySelector(".pc").dataset.p]),
     marks: sq.filter(s => s.dataset.mark).map(s => s.dataset.sq + ":" + s.dataset.mark),
     numbers: Object.fromEntries(sq.filter(s => s.dataset.n !== undefined).map(s => [s.dataset.sq, +s.dataset.n])),
     legend: document.querySelectorAll("#legend > div").length,
@@ -389,6 +389,7 @@ window.__terms = function (q) {
   };
 };
 </script>
+__SPRITE__
 </body>
 </html>
 """
@@ -423,7 +424,8 @@ def block_of(terms):
 
 
 def write(fname, title, section, desc, block):
-    html = (HTML.replace("__CSS__", CSS)
+    html = (HTML.replace("__CSS__", CSS.replace("__SQ_LIGHT__", SQ_LIGHT).replace("__SQ_DARK__", SQ_DARK))
+                .replace("__SPRITE__", PIECE_SPRITE)
                 .replace("__TITLE__", title)
                 .replace("__DESC__", desc)
                 .replace("__SECTION__", section)

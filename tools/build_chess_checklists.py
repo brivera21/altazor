@@ -19,6 +19,7 @@ from pathlib import Path
 
 from chess_checklists_data import SCOUT, IMBALANCES, PLAN, RISKS, REWARDS, PLAN_GOAL
 from chess_examples_data import EXAMPLES
+from chess_style import SQ_LIGHT, SQ_DARK, HL_LIGHT, HL_DARK, PIECE_SPRITE
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -156,7 +157,7 @@ function card(kind,name,rows,body,src){
 }
 __SCRIPT__
 </script>
-</body>
+__SPRITE__</body>
 </html>
 """
 
@@ -268,7 +269,6 @@ IMB_SCRIPT = r"""
 const G=__GAMES__, F=__FACTORS__;
 const FILES='abcdefgh';
 const S=58, M=20, BW=8*S+2*M;
-const GLYPH={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
 let sel=F[0][0], ply=G[F[0][0]].key+1;      // open on the position after the key move
 
 const g=()=>G[sel];
@@ -289,9 +289,8 @@ function drawBoard(){
   s+='<rect x="'+(M-4)+'" y="'+(M-4)+'" width="'+(8*S+8)+'" height="'+(8*S+8)+'" rx="6" fill="#0d0d0d" stroke="#333"/>';
   for(let f=0;f<8;f++) for(let r=1;r<=8;r++){
     const x=M+f*S, y=M+(8-r)*S, dark=(f+r)%2===1, name=FILES[f]+r;
-    let fill=dark?'#5a6472':'#a9b2be';
-    if(name===from) fill=dark?'#6d7a52':'#9aa871';
-    if(name===to)   fill=dark?'#85914f':'#b4bf72';
+    let fill=dark?'__SQ_DARK__':'__SQ_LIGHT__';
+    if(name===from||name===to) fill=dark?'__HL_DARK__':'__HL_LIGHT__';
     s+='<rect x="'+x+'" y="'+y+'" width="'+S+'" height="'+S+'" fill="'+fill+'"/>';
     // coordinates on the outside edges only, the way a printed board carries them
     if(f===0) s+='<text x="'+(M-8)+'" y="'+(y+S/2+4)+'" text-anchor="end" font-size="11" fill="#7c7c7c">'+r+'</text>';
@@ -300,10 +299,7 @@ function drawBoard(){
   for(const name in sqs){
     const c=sqs[name], white=c===c.toUpperCase();
     const f=FILES.indexOf(name[0]), r=+name[1];
-    const x=M+f*S+S/2, y=M+(8-r)*S+S/2;
-    s+='<text x="'+x+'" y="'+(y+S*0.33)+'" text-anchor="middle" font-size="'+(S*0.86)+
-       '" fill="'+(white?'#f6f6f4':'#15181c')+'" stroke="'+(white?'#15181c':'#000')+
-       '" stroke-width="1.1" paint-order="stroke">'+GLYPH[c.toLowerCase()]+'</text>';
+    s+='<use href="#pc-'+(white?'w':'b')+c.toUpperCase()+'" x="'+(M+f*S)+'" y="'+(M+(8-r)*S)+'" width="'+S+'" height="'+S+'"/>';
   }
   return s+'</svg>';
 }
@@ -369,7 +365,7 @@ window.__imb=function(q){
     src:document.getElementById('srcTxt').textContent,
     letters:document.querySelectorAll('#letters button').length,
     moves:document.querySelectorAll('#strip .mv').length,
-    pieces:document.querySelectorAll('#board text').length-64};
+    pieces:document.querySelectorAll('#board use').length};
 };
 """
 
@@ -505,7 +501,9 @@ PAGES = [
                    '<button id="nextBtn" type="button">&rarr;</button>'
                    '<button id="keyBtn" type="button">The move</button>'),
          extracss=IMB_CSS,
-         script=(IMB_SCRIPT.replace("__FACTORS__", _js(IMBALANCES))
+         script=(IMB_SCRIPT.replace("__SQ_LIGHT__", SQ_LIGHT).replace("__SQ_DARK__", SQ_DARK)
+                 .replace("__HL_LIGHT__", HL_LIGHT).replace("__HL_DARK__", HL_DARK)
+                 .replace("__FACTORS__", _js(IMBALANCES))
                  .replace("__GAMES__", _js(games()))),
          note1=("Ten features of a position, and for each a game where that feature "
                 "decided it. The board opens at the move the game turns on, with its "
@@ -531,6 +529,7 @@ def build():
         html = (SHELL.replace("__TITLE__", p["title"]).replace("__NAV__", NAV)
                 .replace("__H1__", p["h1"]).replace("__TAGLINE__", p["tagline"])
                 .replace("__CONTROLS__", p["controls"]).replace("__DIAGRAM__", "")
+                .replace("__SPRITE__", PIECE_SPRITE + "\n" if "#pc-" in p["script"] else "")
                 .replace("__EXTRACSS__", p["extracss"]).replace("__SCRIPT__", p["script"])
                 .replace("__NOTE1__", p["note1"]))
         (ROOT / p["out"]).write_text(html, encoding="utf-8")

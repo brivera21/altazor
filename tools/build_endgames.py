@@ -11,7 +11,11 @@ Usage: python3 build_intuition.py
 """
 
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from chess_style import SQ_LIGHT, SQ_DARK, PIECE_SPRITE  # noqa: E402
 
 HERE = Path(__file__).parent
 OUT = HERE.parent / "endgames.html"
@@ -411,7 +415,7 @@ TOPICS = [
       c="Two bishops form diagonal fences a king cannot cross. Black is "
         "not scripted: it plays the tablebase defense, the reply that "
         "delays mate the longest. Gold is every square White covers; "
-        "green is every square still open to the black king.",
+        "blue is every square still open to the black king.",
       strong=[], soft=[],
       legend=[("w", "the dark-squared bishop's squares"),
               ("g2", "the light-squared bishop's squares"),
@@ -651,7 +655,7 @@ def _mate_shade(pieces):
     g2    = light-squared bishop's squares
     chk   = the black king's square when a bishop ray hits it
     wk    = squares the white king covers
-    bk    = squares the black king can legally move to (green; excludes
+    bk    = squares the black king can legally move to (blue; excludes
             squares attacked by a bishop — x-raying through the king —
             or covered by the white king)
     """
@@ -835,7 +839,7 @@ HTML = """<!DOCTYPE html>
 <style>
 :root { --bg:#121212; --panel:#1a1a1a; --text:#e6e6e6; --muted:#9a9a9a;
         --line:#2b2b2b; --accent:#58a6ff;
-        --sq-light:#a9b2be; --sq-dark:#5a6472;
+        --sq-light:__SQ_LIGHT__; --sq-dark:__SQ_DARK__;
         --hi-strong:#f09b28; --hi-soft:#f8d692; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--text);
@@ -909,7 +913,7 @@ h1 { margin:0 0 6px; font-size:26px; }
 #census { margin-top:14px; }
 /* board squares */
 rect.sq { transition: fill .45s ease; }
-g.pc text { paint-order: stroke; transition: transform .55s ease; }
+g.pc use { transition: transform .55s ease; }
 </style>
 </head>
 <body>
@@ -962,7 +966,6 @@ const TOPICS=__TOPICS__;
 const KPKMAP='__KPKMAP__';
 const FILESTR='abcdefgh';
 const S=64, M=24;  // square size, margin for coordinates
-const GLYPH={K:'\\u265A',Q:'\\u265B',R:'\\u265C',B:'\\u265D',N:'\\u265E',P:'\\u265F'};
 
 const svg=document.getElementById('board');
 function sqColor(f,r){ return (f+r)%2===1 ? 'dark':'light'; }
@@ -1055,7 +1058,7 @@ function fillFor(f,r,topic){
   if(topic.strong2 && topic.strong2.includes(name))
     return dark ? '#3579cf' : '#5aa3f2';
   if(topic.bk && topic.bk.includes(name))
-    return dark ? '#4f9160' : '#7dc48f';
+    return dark ? '#3f86d6' : '#79b7f4';
   if(topic.soft && topic.soft.includes(name))
     return dark ? '#c9a25e' : '#f3d391';
   if(topic.g2 && topic.g2.includes(name))
@@ -1121,16 +1124,14 @@ function renderPieces(list,jump){
   for(const [key,pc,name] of list){
     seen.add(key);
     const f=FILESTR.indexOf(name[0]), r=+name[1];
-    const x=M+f*S+S/2, y=M+(8-r)*S+S/2+16;
+    const x=M+f*S, y=M+(8-r)*S;
     let el=pg.querySelector(`g[data-k="${key}"]`);
     if(!el){
       pg.insertAdjacentHTML('beforeend',
-        `<g class="pc" data-k="${key}"><text x="0" y="0" text-anchor="middle"
-          font-size="46" fill="${pc[0]==='w'?'#f4efe2':'#141414'}"
-          stroke="${pc[0]==='w'?'#20242c':'#e8e2d2'}" stroke-width="1.6"
-          style="transform:translate(${x}px,${y}px)">${GLYPH[pc[1]]}</text></g>`);
+        `<g class="pc" data-k="${key}"><use href="#pc-${pc}" width="${S}" height="${S}"
+          style="transform:translate(${x}px,${y}px)"/></g>`);
     } else {
-      el.querySelector('text').style.transform=`translate(${x}px,${y}px)`;
+      el.querySelector('use').style.transform=`translate(${x}px,${y}px)`;
     }
   }
   [...pg.children].forEach(g=>{ if(!seen.has(g.dataset.k)) g.remove(); });
@@ -1181,7 +1182,7 @@ function paint(){
   document.getElementById('tTitle').textContent=t.t;
   document.getElementById('tCap').textContent=t.c;
   const SW={s:'#f09b28',w:'#f3d391',s2:'#4f9bf0',w2:'#a9c8ec',
-            g2:'#f6bd55',wk:'#e6c46c',bk:'#7dc48f',chk:'#e8604e',
+            g2:'#f6bd55',wk:'#e6c46c',bk:'#79b7f4',chk:'#e8604e',
             win:'#008300',drw:'#e66767',ill:'#4b5059'};
   document.getElementById('tLegend').innerHTML=(t.legend||[]).map(([k,txt])=>
     `<div><span class="swb" style="background:${SW[k]||'#f09b28'}"></span><span>${txt}</span></div>`).join('');
@@ -1312,11 +1313,13 @@ svg.addEventListener('pointerleave',()=>{document.getElementById('sqName').inner
 
 show(0);
 </script>
+__SPRITE__
 </body>
 </html>
 """
 
-html = (HTML.replace("__TOPICS__", topics_js)
+html = (HTML.replace("__SQ_LIGHT__", SQ_LIGHT).replace("__SQ_DARK__", SQ_DARK).replace("__SPRITE__", PIECE_SPRITE)
+            .replace("__TOPICS__", topics_js)
             .replace("__KPKMAP__", KPK_MAP)
             .replace("__CENSUS__", census_svg(KPK_CENSUS)))
 OUT.write_text(html, encoding="utf-8")

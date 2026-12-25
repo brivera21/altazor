@@ -14,7 +14,7 @@ term. Two optional keys extend it:
 Positions with "fen" are composed. Whatever a caption claims about one of
 them (a fork, a pin, a mate, a win) is checked by verify_chess_pages.py.
 
-Mark kinds: subject (amber), zone (pale amber), target (red), plan (blue).
+Mark kinds: subject (amber), zone (yellow), target (red), plan (blue).
 """
 
 FILES = "abcdefgh"

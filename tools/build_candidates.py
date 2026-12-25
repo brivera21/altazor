@@ -22,6 +22,7 @@ from pathlib import Path
 import chess
 
 from candidates_data import GAME, CANDIDATES, STEPS, GOBET, FINDINGS, REFS
+from chess_style import SQ_LIGHT, SQ_DARK, HL_LIGHT, HL_DARK, PIECE_SPRITE
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "candidate-moves.html"
@@ -276,18 +277,16 @@ function drawBoard(){
   s+='<rect x="'+(M-4)+'" y="'+(M-4)+'" width="'+(8*S+8)+'" height="'+(8*S+8)+'" rx="6" fill="#0d0d0d" stroke="#333"/>';
   for(let f=0;f<8;f++) for(let r=1;r<=8;r++){
     const x=M+f*S, y=M+(8-r)*S, dark=(f+r)%2===1, name=FILES[f]+r;
-    let fill=dark?'#5a6472':'#a9b2be';
-    if(n&&name===n.frm) fill=dark?'#6d7a52':'#9aa871';
-    if(n&&name===n.to) fill=dark?'#85914f':'#b4bf72';
+    let fill=dark?'__SQ_DARK__':'__SQ_LIGHT__';
+    if(n&&(name===n.frm||name===n.to)) fill=dark?'__HL_DARK__':'__HL_LIGHT__';
     s+='<rect class="sq '+(dark?'d':'l')+'" data-sq="'+name+'" x="'+x+'" y="'+y+'" width="'+S+'" height="'+S+'" fill="'+fill+'"/>';
     if(f===0) s+='<text x="'+(M-8)+'" y="'+(y+S/2+4)+'" text-anchor="end" font-size="11" fill="#7c7c7c">'+r+'</text>';
     if(r===1) s+='<text x="'+(x+S/2)+'" y="'+(M+8*S+16)+'" text-anchor="middle" font-size="11" fill="#7c7c7c">'+FILES[f]+'</text>';
   }
   for(const name in sq){
     const ch=sq[name], white=ch===ch.toUpperCase();
-    s+='<text class="pc" data-sq="'+name+'" x="'+cx(name)+'" y="'+(cy(name)+S*0.33)+'" text-anchor="middle" font-size="'+(S*0.86)+
-      '" fill="'+(white?'#f6f6f4':'#15181c')+'" stroke="'+(white?'#15181c':'#000')+
-      '" stroke-width="1.1" paint-order="stroke">'+GLYPH[ch.toLowerCase()]+'</text>';
+    s+='<use class="pc" data-sq="'+name+'" data-p="'+ch.toLowerCase()+'" data-side="'+(white?'w':'b')+
+      '" href="#pc-'+(white?'w':'b')+ch.toUpperCase()+'" x="'+(cx(name)-S/2)+'" y="'+(cy(name)-S/2)+'" width="'+S+'" height="'+S+'"/>';
   }
   // on the root position, an arrow for each candidate
   if(!n){
@@ -448,7 +447,7 @@ window.__cand=function(q){
   if(q&&q.node!=null){ node=q.node; if(node>=0&&C[cand].nodes[node].leaf) seen.add(cand); render(); }
   return {step, cand, node, cands:C.length,
     arrows:[...document.querySelectorAll('#board .arrow')].map(a=>a.dataset.kind),
-    pieces:[...document.querySelectorAll('#board .pc')].map(p=>p.dataset.sq+':'+p.textContent+(p.getAttribute('fill')==='#f6f6f4'?'w':'b')).sort(),
+    pieces:[...document.querySelectorAll('#board .pc')].map(p=>p.dataset.sq+':'+GLYPH[p.dataset.p]+p.dataset.side).sort(),
     a1:document.querySelector('#board .sq[data-sq=a1]').classList.contains('d'),
     h1:document.querySelector('#board .sq[data-sq=h1]').classList.contains('l'),
     treeNodes:document.querySelectorAll('#tree .nd').length,
@@ -457,6 +456,7 @@ window.__cand=function(q){
     stepText:document.getElementById('stepBody').textContent};
 };
 </script>
+__SPRITE__
 </body>
 </html>
 """
@@ -467,7 +467,10 @@ def main():
     gamehead = (f'{GAME["white"]} versus {GAME["black"]}, {GAME["event"]}, '
                 f'{GAME["year"]}. White to play, move 9, after 8...Nxe4 took '
                 f'White\'s knight.')
-    html = (HTML.replace("__NAV__", NAV)
+    html = (HTML.replace("__SQ_LIGHT__", SQ_LIGHT).replace("__SQ_DARK__", SQ_DARK)
+            .replace("__HL_LIGHT__", HL_LIGHT).replace("__HL_DARK__", HL_DARK)
+            .replace("__SPRITE__", PIECE_SPRITE)
+            .replace("__NAV__", NAV)
             .replace("__GAMEHEAD__", gamehead)
             .replace("__CAPTION__", CAPTION)
             .replace("__REFS__", refs_html())
