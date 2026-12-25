@@ -360,9 +360,13 @@ function drawMap(){
     s += L.full ? `<circle class="ring" cx="${L.cx}" cy="${L.cy}" r="${f(r)}"/><text class="rn" x="${L.cx-4}" y="${f(L.cy-r-3)}">${m}</text>`
       : `<path class="ring" d="M${f(MAP.cx)},${f(MAP.cy-r)} A${f(r)},${f(r)} 0 0 1 ${f(MAP.cx+r)},${f(MAP.cy)}"/><text class="rn" x="${MAP.cx-5}" y="${f(MAP.cy-r+3.5)}">${m}</text>`; }
   let edges='', hot='', stubs='', dots='', labels=''; const names=[], boxes=[];
+  /* Line width falls with depth: the first move's line is the thickest and the last ring keeps the thinnest. The line a
+     position's first choice follows is a little wider, and the path to the current move wider again. */
+  const EW = L.full ? {thin:1, more:2.25, main:0.2, hot:1} : {thin:2.6, more:2.2, main:0.4, hot:1.6};
+  const ew = (d, main, isHot) => EW.thin + EW.more*(L.maxd-d)/Math.max(1, L.maxd-1) + (main ? EW.main : 0) + (isHot ? EW.hot : 0);
   seen.forEach(i=>{
     const n=N[i], p=pos[i];
-    if (i>0){ const q=pos[n.p]; const ln=`<line class="e${on.has(i)?' on':''}${n.v?'':' main'}" style="stroke:${branchColor(n.vb)}" x1="${f(q.x)}" y1="${f(q.y)}" x2="${f(p.x)}" y2="${f(p.y)}"/>`; if (on.has(i)) hot+=ln; else edges+=ln; }
+    if (i>0){ const q=pos[n.p]; const ln=`<line class="e${on.has(i)?' on':''}${n.v?'':' main'}" style="stroke:${branchColor(n.vb)};stroke-width:${ew(n.d, !n.v, on.has(i)).toFixed(2)}" x1="${f(q.x)}" y1="${f(q.y)}" x2="${f(p.x)}" y2="${f(p.y)}"/>`; if (on.has(i)) hot+=ln; else edges+=ln; }
     if (n.c.some(c=>seen.has(c))) for (const c of n.c) if (!seen.has(c)){
       const q=pos[c];
       stubs += `<line class="stub" x1="${f(p.x)}" y1="${f(p.y)}" x2="${f(q.x)}" y2="${f(q.y)}"/><circle class="sd" cx="${f(q.x)}" cy="${f(q.y)}" r="${f(Math.max(L.full?1.5:2.4,rad(c)))}"/><circle class="hit" data-n="${c}" cx="${f(q.x)}" cy="${f(q.y)}" r="${f(outer(c)?Math.max(3,rad(c)+1):Math.max(7,rad(c)+2))}"><title>Another move, played ${pct(c)} of the time here</title></circle>`;
