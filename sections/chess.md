@@ -15,6 +15,7 @@ title: Chess
 <p><a href="openings.html">Openings Map</a></p>
 <p><a href="ruy-lopez.html">The Ruy Lopez</a></p>
 <p><a href="scout.html">S.C.O.U.T.</a></p>
+<p><a href="opening-trainer.html">Opening Trainer</a></p>
 </div>
 <div>
 <h2>Middle Games</h2>
