@@ -289,7 +289,7 @@ const PIECE_COL = {dark:{P:'#ced1d6',N:'#c2702e',B:'#e62c8d',R:'#6aa7f4',Q:'#794
 const CLS = {G:['#749bbf','Great move'], b:['#81b64c','Best move'], e:['#81b64c','Excellent move'], g:['#95b776','Good move'], i:['#f7c631','Inaccuracy'], m:['#ffa459','Mistake'], x:['#fa412d','Blunder']};
 /* ---- the map: a fixed layout of the whole tree, drawn only where the reader has been ---- */
 const MAP = {cx:30, cy:452, R:420, a0:3*Math.PI/180, a1:87*Math.PI/180};
-const FULL = {W:464, cx:232, cy:232, R:210};   // R: where the last moves sit
+const FULL = {W:464, cx:232, cy:232, R:210, jag:5};   // R: where the last moves sit; jag: how far each less common reply steps in
 const FIG = 2.5;   // a move is drawn as the figure of its piece, in a square FIG times the radius its share gives
 function layoutTree(t){
   if (t.L) return t.L;
@@ -317,7 +317,9 @@ function layoutTree(t){
     let lo=0, hi=2*Math.PI; for (let k=0;k<40;k++){ const mid=(lo+hi)/2; if (total(rmax, mid) > 2*Math.PI) hi=mid; else lo=mid; }
     total(rmax, lo);
     pos[0] = {x:FULL.cx, y:FULL.cy};
-    (function place(i,a0){ let s=a0; for (const c of N[i].c){ const a=s+w[c]/2, r=rr(N[c].d); ang[c]=a; pos[c]={x:FULL.cx+r*Math.sin(a), y:FULL.cy-r*Math.cos(a)}; place(c,s); s+=w[c]; } })(0, 0);
+    /* On the last ring the replies to one move are staggered: the most common stands furthest out and each less common one
+       a step further in, so a family of replies reads as a jagged edge and neighbors do not sit in one crowded row. */
+    (function place(i,a0){ let s=a0; for (const [k,c] of N[i].c.entries()){ const a=s+w[c]/2, r=rr(N[c].d)-(N[c].d===maxd ? k*FULL.jag : 0); ang[c]=a; pos[c]={x:FULL.cx+r*Math.sin(a), y:FULL.cy-r*Math.cos(a)}; place(c,s); s+=w[c]; } })(0, 0);
   } else (function place(i,a0,a1){
     const a=(a0+a1)/2, r=rr(N[i].d);
     pos[i] = {x:MAP.cx+r*Math.sin(a), y:MAP.cy-r*Math.cos(a)};
