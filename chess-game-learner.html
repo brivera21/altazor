@@ -170,6 +170,8 @@ button{font:inherit;color:inherit}
 .tape .gv{stroke:var(--line);stroke-width:1}
 .tape .gl{font-family:var(--mono);font-size:10px;fill:var(--muted);text-anchor:middle}
 .tape .gh{stroke:var(--line);stroke-width:1;opacity:.45}.tape .gh.w{opacity:.9}
+.tape .sc{font-family:var(--mono);font-size:10px;fill:var(--muted);text-anchor:end}.tape .sc.now{fill:var(--fg);font-weight:700}
+.tape .opt .os{font-size:10px;font-weight:400;fill:var(--muted)}
 .tape .path{stroke-width:3.4;stroke-linecap:round}
 .tape .was{stroke-width:1.6;stroke-linecap:round;opacity:.85}
 .tape .alt{stroke:var(--muted);stroke-width:1;opacity:.6}
@@ -179,7 +181,7 @@ button{font:inherit;color:inherit}
 .tape .exc{fill:none;stroke-width:1.4}
 .tape .curo{fill:none;stroke:var(--fg);stroke-width:1.8}
 .tape .lead{stroke:var(--muted);stroke-width:.8;opacity:.6}
-.tape .opt{font-family:var(--mono);font-size:11.5px;fill:var(--muted);text-anchor:middle}
+.tape .opt{font-family:var(--mono);font-size:11.5px;fill:var(--muted);text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
 .tape .opt.cur{font-size:13px;font-weight:700;fill:var(--fg)}
 .tape .hit{fill:transparent;cursor:pointer}
 .tape .rows.push{animation:tape-push .16s ease-out}
@@ -503,16 +505,25 @@ function drawMap(){
    bottom. A position stands to the left of the middle line when White is ahead and to the right when Black is, under the
    board that shows that side's view. On each row the engine's other best moves for that turn stand where they would have
    led; on the top row they are named, and a click on one walks it. A White move is a white figure and a Black move a black
-   one. Every move has its own line across, and lines down mark a lead of 3, 5, and 7 pawns for either side. */
-const TP = {ROW:26, TOP:108, FIG:18, NOW:26, ALT:12, ALTNOW:16, GRID:[3,5,7]};   // GRID: the scores, in pawns, that get a line on each side
+   one.
+   Every move has a coordinate. Up and down it is the move number: every move has its own line across, numbered at the
+   left on White's moves. Left to right it is the engine's score in pawns from White's side, plus for White and minus for
+   Black, on an even scale out to MAX pawns, with lines down at 3, 5, and 7 for either side. A score beyond MAX stands at
+   the last step and a forced mate at the edge. The score of the move on the path is written at the right end of its line,
+   and the top row names each of its moves with its score. */
+const TP = {ROW:26, TOP:94, FIG:18, NOW:26, ALT:12, ALTNOW:16, GRID:[3,5,7], MAX:9};   // GRID: the scores, in pawns, that get a line on each side. MAX: the score at the end of the scale
 /* Where the game left the engine's best: the winning chance a move gave up against the best move found for that turn, on
    the scale of the opening trees (over 5 points an inaccuracy, over 10 a mistake, over 20 a blunder). */
 function tapeCls(i){ const p=G.plies[i-1], sgn=i%2===1 ? 1 : -1, wp=ev=>(sgn*lean(ev)+1)/2, loss=Math.max(wp(p.ev), ...p.alts.map(a=>wp(a.ev)))-wp(p.ev);
   return loss>0.20 ? 'x' : loss>0.10 ? 'm' : loss>0.05 ? 'i' : ''; }
+const isMate = ev => ev.m !== undefined && ev.m !== null;
+/* A position's score as written: +2.4 for White, −1.0 for Black, +M3 for a mate in three by White, # for mate on the board. */
+function scoreText(ev, san){ if (san && san.endsWith('#')) return '#'; if (isMate(ev)) return (ev.m>0 ? '+' : '−')+'M'+Math.abs(ev.m);
+  const p=ev.cp/100; return (p>0.04 ? '+' : p<-0.04 ? '−' : '')+Math.abs(p).toFixed(1); }
 let PUSH = false;   // the last step went one move forward: the tape slides down under the new move
 function drawTape(){
-  const el=$('tape'), P=G.plies, W=Math.max(280, Math.round(el.parentNode.clientWidth)), cx=W/2, half=Math.min(W/2-30, 340);
-  const X = ev => cx - half*0.92*lean(ev), f = v => v.toFixed(1);
+  const el=$('tape'), P=G.plies, W=Math.max(280, Math.round(el.parentNode.clientWidth)), cx=W/2, half=Math.min(W/2-48, 340);
+  const X = ev => cx - half*(isMate(ev) ? (ev.m>0 ? 0.97 : -0.97) : 0.92*Math.max(-1, Math.min(1, ev.cp/100/TP.MAX))), f = v => v.toFixed(1);
   const pieceOf = s => s.startsWith('O-O') ? 'K' : 'KQRBN'.includes(s[0]) ? s[0] : 'P';
   // the rows, from the current move back to the first. m: the move on the path. o: the other moves of that turn.
   const rows=[], game = i => ({i, k:0, d:0, san:P[i-1].san, ev:P[i-1].ev}), alts = i => P[i-1].alts.map((a,k)=>({i, k:k+1, d:0, san:a.san, ev:a.ev}));
@@ -522,45 +533,45 @@ function drawTape(){
     rows.push({ply:S.i, m:{i:S.i, k:S.k, d:0, san:a.san, ev:a.ev}, o:[game(S.i), ...alts(S.i).filter(x=>x.k!==S.k)]}); last = S.i-1; }
   for (let i=last; i>=1; i--) rows.push({ply:i, m:game(i), o:alts(i)});
   const H = TP.TOP + rows.length*TP.ROW + 18, y = r => TP.TOP + r*TP.ROW;
-  // on a row, moves that would overlap step aside; the move on the path keeps its place
-  rows.forEach((R,r)=>{ const now=r===0, sz = t => t===R.m ? (now ? TP.NOW : TP.FIG) : (now ? TP.ALTNOW : TP.ALT);
-    const it=[R.m, ...R.o]; it.forEach(t=>{ t.x=X(t.ev); t.s=sz(t); }); it.sort((p,q)=>p.x-q.x);
-    const need = (A,B) => (A.s+B.s)/2*0.8+1.5;
-    for (let pass=0; pass<40; pass++){ let moved=false;
-      for (let q=0;q<it.length-1;q++){ const A=it[q], B=it[q+1], gap=B.x-A.x, nd=need(A,B);
-        if (gap<nd-0.01){ const d=nd-gap; if (A===R.m) B.x+=d; else if (B===R.m) A.x-=d; else { A.x-=d/2; B.x+=d/2; } moved=true; } }
-      if (!moved) break; }
-    const lo=26, hi=W-12;
-    it[it.length-1].x=Math.min(it[it.length-1].x, hi); for (let q=it.length-2;q>=0;q--) it[q].x=Math.min(it[q].x, it[q+1].x-need(it[q],it[q+1]));
-    it[0].x=Math.max(it[0].x, lo); for (let q=1;q<it.length;q++) it[q].x=Math.max(it[q].x, it[q-1].x+need(it[q-1],it[q]));
-    R.it=it; });
+  /* The move on the path stands exactly at its score. The other moves of its turn stand at theirs where there is room and
+     step outward, away from it, where two would overlap. At an edge of the scale there is no room beyond it, so they
+     line up on its inner side instead. */
+  rows.forEach((R,r)=>{ const now=r===0, lo=38, hi=W-46, need = (A,B) => (A.s+B.s)/2*0.8+1.5;
+    R.m.x=X(R.m.ev); R.m.s = now ? TP.NOW : TP.FIG; for (const t of R.o){ t.x=X(t.ev); t.s = now ? TP.ALTNOW : TP.ALT; }
+    let left=R.o.filter(t=>t.x<R.m.x).sort((p,q)=>q.x-p.x), right=R.o.filter(t=>t.x>=R.m.x).sort((p,q)=>p.x-q.x);
+    const chain = (list,dir) => { let prev=R.m; for (const t of list){ const lim=prev.x+dir*need(prev,t); t.x = dir>0 ? Math.max(t.x, lim) : Math.min(t.x, lim); prev=t; } return list.length ? list[list.length-1].x : R.m.x; };
+    if (chain(right,1) > hi){ left=[...right, ...left]; right=[]; chain(left,-1); }
+    else if (chain(left,-1) < lo){ right=[...left, ...right]; left=[]; chain(right,1); }
+    R.it=[R.m, ...R.o].sort((p,q)=>p.x-q.x); });
   const at = r => r<rows.length ? {x:rows[r].m.x, y:y(r)} : {x:cx, y:y(rows.length)};   // below the first move: the start
   const key = t => `data-i="${t.i}" data-k="${t.k}" data-d="${t.d}"`, col = t => t.k>0 ? 'var(--branch)' : (G.col || 'var(--fg)');
-  let frame='', grid='', edges='', path='', dots='', top='';
-  frame += `<line class="mid" x1="${f(cx)}" y1="34" x2="${f(cx)}" y2="${H-6}"/><text class="ax" x="4" y="13">White ahead</text><text class="ax" x="${f(cx)}" y="13" text-anchor="middle">even</text><text class="ax" x="${W-4}" y="13" text-anchor="end">Black ahead</text>`;
-  for (const v of TP.GRID) for (const sg of [1,-1]){ const x=X({cp:sg*v*100}); frame += `<line class="gv" x1="${f(x)}" y1="34" x2="${f(x)}" y2="${H-6}"/><text class="gl" x="${f(x)}" y="28">${sg>0?'+':'−'}${v}</text>`; }
+  let frame='', grid='', edges='', path='', dots='', leads='', top='';
+  // one line on top: the two sides at the ends and the scale between them
+  frame += `<line class="mid" x1="${f(cx)}" y1="20" x2="${f(cx)}" y2="${H-6}"/><text class="ax" x="4" y="13">${W<480 ? 'White' : 'White ahead'}</text><text class="gl" x="${f(cx)}" y="13">0</text><text class="ax" x="${W-4}" y="13" text-anchor="end">${W<480 ? 'Black' : 'Black ahead'}</text>`;
+  for (const v of TP.GRID) for (const sg of [1,-1]){ const x=X({cp:sg*v*100}); frame += `<line class="gv" x1="${f(x)}" y1="20" x2="${f(x)}" y2="${H-6}"/><text class="gl" x="${f(x)}" y="13">${sg>0?'+':'−'}${v}</text>`; }
   // a line across for every move made, a little stronger on White's moves, which carry the move number
-  for (let r=0; r<=rows.length; r++){ const wm = r<rows.length && rows[r].ply%2===1; grid += `<line class="gh${wm?' w':''}" x1="26" y1="${f(y(r))}" x2="${W-4}" y2="${f(y(r))}"/>`; }
+  for (let r=0; r<=rows.length; r++){ const wm = r<rows.length && rows[r].ply%2===1; grid += `<line class="gh${wm?' w':''}" x1="26" y1="${f(y(r))}" x2="${W-40}" y2="${f(y(r))}"/>`; }
   rows.forEach((R,r)=>{ const now=r===0, b=at(r+1), yy=y(r), side = R.ply%2===1 ? 'w' : 'b';
     if (R.ply%2===1) grid += `<text class="no" x="20" y="${f(yy+3.5)}">${(R.ply+1)/2}</text>`;
+    grid += `<text class="sc${now?' now':''}" x="${W-2}" y="${f(yy+3.5)}">${scoreText(R.m.ev, R.m.san)}</text>`;
     for (const t of R.o) edges += `<line class="${t.k===0 ? 'was' : 'alt'+(now?' now':'')}" ${t.k===0 ? `style="stroke:${col(t)}"` : ''} x1="${f(b.x)}" y1="${f(b.y)}" x2="${f(t.x)}" y2="${f(yy)}"/>`;
     path += `<line class="path" style="stroke:${col(R.m)}" x1="${f(b.x)}" y1="${f(b.y)}" x2="${f(R.m.x)}" y2="${f(yy)}"/>`;
     for (const t of R.it){ const mine=t===R.m, k = t.k===0 ? tapeCls(t.i) : '';
       dots += `<use class="fg${mine?'':' o'}${now?' now':''}" href="#fig${side}-${pieceOf(t.san)}" x="${f(t.x-t.s/2)}" y="${f(yy-t.s/2)}" width="${t.s}" height="${t.s}"/>`;
       if (k) dots += `<circle class="exc" cx="${f(t.x)}" cy="${f(yy)}" r="${f(t.s*0.6+2)}" style="stroke:${CLS[k][0]}"/>`;
       if (now && mine) dots += `<circle class="curo" cx="${f(t.x)}" cy="${f(yy)}" r="${f(t.s*0.6+(k?5:3))}"/>`;
-      if (!(now && mine)) dots += `<circle class="hit" ${key(t)} cx="${f(t.x)}" cy="${f(yy)}" r="${f(Math.max(9, t.s*0.6+2))}"><title>${label(R.ply, t.san)}${k ? ' · '+CLS[k][1] : ''}${t.k>0 && !mine ? ' · another move the engine considered' : t.k===0 && !mine ? ' · the move played' : ''}</title></circle>`; } });
+      if (!(now && mine)) dots += `<circle class="hit" ${key(t)} cx="${f(t.x)}" cy="${f(yy)}" r="${f(Math.max(9, t.s*0.6+2))}"><title>${label(R.ply, t.san)} · ${scoreText(t.ev, t.san)}${k ? ' · '+CLS[k][1] : ''}${t.k>0 && !mine ? ' · another move the engine considered' : t.k===0 && !mine ? ' · the move played' : ''}</title></circle>`; } });
   dots += `<circle class="st" cx="${f(cx)}" cy="${f(y(rows.length))}" r="3"><title>Start</title></circle>` + (rows.length ? `<circle class="hit" data-i="0" data-k="0" data-d="0" cx="${f(cx)}" cy="${f(y(rows.length))}" r="9"><title>Start</title></circle>` : `<circle class="curo" cx="${f(cx)}" cy="${f(y(0))}" r="7"/>`);
   /* The top row names its moves above it. A name sits over its move where there is room and steps up a level where the
      one before is in the way, with a thin line down to the move. */
   if (rows.length){ const R=rows[0], lv=[];
-    for (const t of R.it){ const mine=t===R.m, txt = mine ? label(R.ply, t.san).replace('. ','.').replace('... ','...') : t.san, w = txt.length*(mine?8.2:7.2)+8;
+    for (const t of R.it){ const mine=t===R.m, sc=scoreText(t.ev, t.san), nm = mine ? label(R.ply, t.san).replace('. ','.').replace('... ','...') : t.san, w = nm.length*(mine?8.2:7.2)+(sc==='#' ? 0 : (sc.length+1)*6.4)+8;
       let x=Math.max(w/2+2, Math.min(W-w/2-2, t.x)), L=0; while (lv[L]!==undefined && x-w/2 < lv[L]) L++;
       lv[L]=x+w/2; const ty = y(0)-22-L*14;
-      top += `<line class="lead" x1="${f(t.x)}" y1="${f(y(0)-t.s*0.6-2)}" x2="${f(x)}" y2="${f(ty+3)}"/><text class="opt${mine?' cur':''}" x="${f(x)}" y="${f(ty)}">${txt}</text>`;
-      if (!mine) top += `<rect class="hit" ${key(t)} x="${f(x-w/2)}" y="${f(ty-11)}" width="${f(w)}" height="14"><title>${label(R.ply, t.san)}${t.k===0 ? ' · the move played' : ' · another move the engine considered'}</title></rect>`; } }
+      leads += `<line class="lead" x1="${f(t.x)}" y1="${f(y(0)-t.s*0.6-2)}" x2="${f(x)}" y2="${f(ty+3)}"/>`; top += `<text class="opt${mine?' cur':''}" x="${f(x)}" y="${f(ty)}">${nm}${sc==='#' ? '' : `<tspan class="os" dx="5">${sc}</tspan>`}</text>`;
+      if (!mine) top += `<rect class="hit" ${key(t)} x="${f(x-w/2)}" y="${f(ty-11)}" width="${f(w)}" height="14"><title>${label(R.ply, t.san)} · ${sc}${t.k===0 ? ' · the move played' : ' · another move the engine considered'}</title></rect>`; } }
   el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.style.height = H+'px';
-  el.innerHTML = frame + `<g class="rows${PUSH?' push':''}">` + grid + edges + path + dots + top + '</g>';
+  el.innerHTML = frame + `<g class="rows${PUSH?' push':''}">` + grid + edges + path + dots + leads + top + '</g>';
 }
 /* The two boards, the moves, and one or two lines on the move just made. */
 function renderDuo(){
