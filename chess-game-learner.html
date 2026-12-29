@@ -155,10 +155,12 @@ button{font:inherit;color:inherit}
 .duo .mini{display:flex;margin-left:0}.duo .mini button{width:44px;height:38px}
 .duo .mini button:hover{border-color:var(--accent)}.duo .mini button[aria-disabled="true"]:hover{border-color:var(--line)}
 .duo .trail{flex:1 1 260px;margin-top:0;height:3.2em}
-.dinfo{min-height:6.2em;font-size:.95rem;line-height:1.45}
+/* the lines on the move start at the left edge of the boards and may run on past the right one, so a long note stays short in height */
+#view{container-type:inline-size}
+.dinfo{min-height:6.2em;font-size:.95rem;line-height:1.45;width:max(100%,min(46rem,calc((100cqw + 100%)/2)))}
 .dline b{font-family:var(--display);font-weight:600;font-size:1.02rem}
 .dline .num{font-family:var(--mono);color:var(--muted);margin-left:6px}.dline .rk{color:var(--muted)}.dline .sep{color:var(--muted);margin:0 .5em}
-.dnote{margin-top:3px;max-width:86ch}
+.dnote{margin-top:3px}
 .duo .opts{margin-top:0;max-width:none}
 /* the tape: the current move on top, each earlier move one row further down, White's lead to the left, Black's to the right */
 .tape{display:block;width:100%}
