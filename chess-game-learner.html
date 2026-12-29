@@ -164,6 +164,7 @@ button{font:inherit;color:inherit}
 .dline b{font-family:var(--display);font-weight:600;font-size:.86rem}
 .dline .num{font-family:var(--mono);color:var(--muted);margin-left:6px}.dline .rk{color:var(--muted)}.dline .sep{color:var(--muted);margin:0 .5em}
 .dnote{margin-top:1px}
+.dline .ec{font-family:var(--mono);font-size:.95em;text-decoration:none;cursor:help}
 .duo .opts{margin-top:0;max-width:none}
 /* the tape: the current move on top, each earlier move one row further down, White's lead to the left, Black's to the right */
 .tape{display:block;width:100%}
@@ -174,6 +175,7 @@ button{font:inherit;color:inherit}
 .tape .gl{font-family:var(--mono);font-size:10px;fill:var(--muted);text-anchor:middle}
 .tape .gh{stroke:var(--line);stroke-width:1;opacity:.45}.tape .gh.w{opacity:.9}
 .tape .sc{font-family:var(--mono);font-size:10px;fill:var(--muted);text-anchor:end}.tape .sc.now{fill:var(--fg);font-weight:700}
+.tape .ecode{font-family:var(--mono);font-size:9.5px;fill:var(--muted)}.tape .ecode.now{fill:var(--fg);font-weight:700}
 .tape .opt .os{font-size:9.5px;font-weight:400;fill:var(--muted)}
 .tape .path{stroke-width:3.4;stroke-linecap:round}
 .tape .was{stroke-width:1.6;stroke-linecap:round;opacity:.85}
@@ -278,7 +280,7 @@ button{font:inherit;color:inherit}
 <div id="about">
 <p class="note">Classic games walked one move at a time with the arrow keys or a click on a board. Each game is shown from White's side and from Black's at once. The tree under the boards leans left when White is ahead and right when Black is, and the side arrows walk the engine's other moves at that point.</p>
 <details class="sources"><summary>Sources</summary>
-<p class="method">Game scores follow the published record of each game. Side lines and evaluations are from Stockfish 16 at depth 18, and every line was replayed for legality. An engine alternative is shown only if it gives up at most 5 points of winning chance against the best move of its turn. The chess pieces are the Cburnett set by Colin M.L. Burnett, used under the <a href="https://www.gnu.org/licenses/gpl-2.0.txt">GNU General Public License</a>.</p>
+<p class="method">Game scores follow the published record of each game. Side lines and evaluations are from Stockfish 16 at depth 18, and every line was replayed for legality. An engine alternative is shown only if it gives up at most 5 points of winning chance against the best move of its turn. E1 to E4 give a move's place among the engine's four best moves at its turn, and E5+ marks a move outside them. The chess pieces are the Cburnett set by Colin M.L. Burnett, used under the <a href="https://www.gnu.org/licenses/gpl-2.0.txt">GNU General Public License</a>.</p>
 </details>
 </div>
 
@@ -536,23 +538,28 @@ const isMate = ev => ev.m !== undefined && ev.m !== null;
 /* A position's score as written: +2.4 for White, −1.0 for Black, +M3 for a mate in three by White, # for mate on the board. */
 function scoreText(ev, san){ if (san && san.endsWith('#')) return '#'; if (isMate(ev)) return (ev.m>0 ? '+' : '−')+'M'+Math.abs(ev.m);
   const p=ev.cp/100; return (p>0.04 ? '+' : p<-0.04 ? '−' : '')+Math.abs(p).toFixed(1); }
+/* The engine's place for a move as a short code: E1 for its first choice down to E4 for its fourth, and E5+ for a move outside
+   its four best. An alternative's place counts the game's move among the four when the game's move stands ahead of it. */
+const eCode = r => r ? 'E'+r : 'E5+', eWords = r => r ? `The engine's ${ord(r)} choice` : `Not among the engine's four best moves`;
+const altRank = (p, k) => (p.rank && k >= p.rank) ? k+1 : k;
+const eAbbr = r => `<abbr class="ec" title="${eWords(r)}">${eCode(r)}</abbr>`;
 let PUSH = false;   // the last step went one move forward: the tape slides down under the new move
 function drawTape(){
   const el=$('tape'), P=G.plies, W=Math.max(280, Math.round(el.parentNode.clientWidth)), cx=W/2, half=Math.min(W/2-48, 340);
   const X = ev => cx - half*(isMate(ev) ? (ev.m>0 ? 0.97 : -0.97) : 0.92*Math.max(-1, Math.min(1, ev.cp/100/TP.MAX))), f = v => v.toFixed(1);
   const pieceOf = s => s.startsWith('O-O') ? 'K' : 'KQRBN'.includes(s[0]) ? s[0] : 'P';
   // the rows, from the current move back to the first. m: the move on the path. o: the other moves of that turn.
-  const rows=[], game = i => ({i, k:0, d:0, san:P[i-1].san, ev:P[i-1].ev}), alts = i => P[i-1].alts.map((a,k)=>({i, k:k+1, d:0, san:a.san, ev:a.ev}));
+  const rows=[], game = i => ({i, k:0, d:0, san:P[i-1].san, ev:P[i-1].ev, e:eCode(P[i-1].rank)}), alts = i => P[i-1].alts.map((a,k)=>({i, k:k+1, d:0, san:a.san, ev:a.ev, e:eCode(altRank(P[i-1], k+1))}));
   let last = S.i;
   if (S.k>0){ const a=P[S.i-1].alts[S.k-1];
     for (let d=S.d; d>=1; d--) rows.push({ply:S.i+d, m:{i:S.i, k:S.k, d, san:a.line[d][0], ev:a.ev}, o:[]});
-    rows.push({ply:S.i, m:{i:S.i, k:S.k, d:0, san:a.san, ev:a.ev}, o:[game(S.i), ...alts(S.i).filter(x=>x.k!==S.k)]}); last = S.i-1; }
+    rows.push({ply:S.i, m:{i:S.i, k:S.k, d:0, san:a.san, ev:a.ev, e:eCode(altRank(P[S.i-1], S.k))}, o:[game(S.i), ...alts(S.i).filter(x=>x.k!==S.k)]}); last = S.i-1; }
   for (let i=last; i>=1; i--) rows.push({ply:i, m:game(i), o:alts(i)});
   const H = TP.TOP + rows.length*TP.ROW + 18, y = r => TP.TOP + r*TP.ROW;
   /* The move on the path stands exactly at its score. The other moves of its turn stand at theirs where there is room and
      step outward, away from it, where two would overlap. At an edge of the scale there is no room beyond it, so they
      line up on its inner side instead. */
-  rows.forEach((R,r)=>{ const now=r===0, lo=38, hi=W-46, need = (A,B) => (A.s+B.s)/2*0.8+1.5;
+  rows.forEach((R,r)=>{ const now=r===0, lo=52, hi=W-46, need = (A,B) => (A.s+B.s)/2*0.8+1.5;
     R.m.x=X(R.m.ev); R.m.s = now ? TP.NOW : TP.FIG; for (const t of R.o){ t.x=X(t.ev); t.s = now ? TP.ALTNOW : TP.ALT; }
     let left=R.o.filter(t=>t.x<R.m.x).sort((p,q)=>q.x-p.x), right=R.o.filter(t=>t.x>=R.m.x).sort((p,q)=>p.x-q.x);
     const chain = (list,dir) => { let prev=R.m; for (const t of list){ const lim=prev.x+dir*need(prev,t); t.x = dir>0 ? Math.max(t.x, lim) : Math.min(t.x, lim); prev=t; } return list.length ? list[list.length-1].x : R.m.x; };
@@ -566,9 +573,10 @@ function drawTape(){
   frame += `<line class="mid" x1="${f(cx)}" y1="20" x2="${f(cx)}" y2="${H-6}"/><text class="ax" x="4" y="13">${W<480 ? 'White' : 'White ahead'}</text><text class="gl" x="${f(cx)}" y="13">0</text><text class="ax" x="${W-4}" y="13" text-anchor="end">${W<480 ? 'Black' : 'Black ahead'}</text>`;
   for (const v of TP.GRID) for (const sg of [1,-1]){ const x=X({cp:sg*v*100}); frame += `<line class="gv" x1="${f(x)}" y1="20" x2="${f(x)}" y2="${H-6}"/><text class="gl" x="${f(x)}" y="13">${sg>0?'+':'−'}${v}</text>`; }
   // a line across for every move made, a little stronger on White's moves, which carry the move number
-  for (let r=0; r<=rows.length; r++){ const wm = r<rows.length && rows[r].ply%2===1; grid += `<line class="gh${wm?' w':''}" x1="26" y1="${f(y(r))}" x2="${W-40}" y2="${f(y(r))}"/>`; }
+  for (let r=0; r<=rows.length; r++){ const wm = r<rows.length && rows[r].ply%2===1; grid += `<line class="gh${wm?' w':''}" x1="42" y1="${f(y(r))}" x2="${W-40}" y2="${f(y(r))}"/>`; }
   rows.forEach((R,r)=>{ const now=r===0, b=at(r+1), yy=y(r), side = R.ply%2===1 ? 'w' : 'b';
-    if (R.ply%2===1) grid += `<text class="no" x="20" y="${f(yy+3.5)}">${(R.ply+1)/2}</text>`;
+    if (R.ply%2===1) grid += `<text class="no" x="15" y="${f(yy+3.5)}">${(R.ply+1)/2}</text>`;
+    if (R.m.e) grid += `<text class="ecode${now?' now':''}" x="19" y="${f(yy+3.5)}">${R.m.e}</text>`;
     grid += `<text class="sc${now?' now':''}" x="${W-2}" y="${f(yy+3.5)}">${scoreText(R.m.ev, R.m.san)}</text>`;
     for (const t of R.o) edges += `<line class="${t.k===0 ? 'was' : 'alt'+(now?' now':'')}" ${t.k===0 ? `style="stroke:${col(t)}"` : ''} x1="${f(b.x)}" y1="${f(b.y)}" x2="${f(t.x)}" y2="${f(yy)}"/>`;
     path += `<line class="path" style="stroke:${col(R.m)}" x1="${f(b.x)}" y1="${f(b.y)}" x2="${f(R.m.x)}" y2="${f(yy)}"/>`;
@@ -576,16 +584,16 @@ function drawTape(){
       dots += `<use class="fg${mine?'':' o'}${now?' now':''}" href="#fig${side}-${pieceOf(t.san)}" x="${f(t.x-t.s/2)}" y="${f(yy-t.s/2)}" width="${t.s}" height="${t.s}"/>`;
       if (k) dots += `<circle class="exc" cx="${f(t.x)}" cy="${f(yy)}" r="${f(t.s*0.6+2)}" style="stroke:${CLS[k][0]}"/>`;
       if (now && mine) dots += `<circle class="curo" cx="${f(t.x)}" cy="${f(yy)}" r="${f(t.s*0.6+(k?5:3))}"/>`;
-      if (!(now && mine)) dots += `<circle class="hit" ${key(t)} cx="${f(t.x)}" cy="${f(yy)}" r="${f(Math.max(9, t.s*0.6+2))}"><title>${label(R.ply, t.san)} · ${scoreText(t.ev, t.san)}${k ? ' · '+CLS[k][1] : ''}${t.k>0 && !mine ? ' · another move the engine considered' : t.k===0 && !mine ? ' · the move played' : ''}</title></circle>`; } });
+      if (!(now && mine)) dots += `<circle class="hit" ${key(t)} cx="${f(t.x)}" cy="${f(yy)}" r="${f(Math.max(9, t.s*0.6+2))}"><title>${label(R.ply, t.san)} · ${scoreText(t.ev, t.san)}${t.e ? ' · '+t.e : ''}${k ? ' · '+CLS[k][1] : ''}${t.k>0 && !mine ? ' · another move the engine considered' : t.k===0 && !mine ? ' · the move played' : ''}</title></circle>`; } });
   dots += `<circle class="st" cx="${f(cx)}" cy="${f(y(rows.length))}" r="3"><title>Start</title></circle>` + (rows.length ? `<circle class="hit" data-i="0" data-k="0" data-d="0" cx="${f(cx)}" cy="${f(y(rows.length))}" r="9"><title>Start</title></circle>` : `<circle class="curo" cx="${f(cx)}" cy="${f(y(0))}" r="7"/>`);
   /* The top row names its moves above it. A name sits over its move where there is room and steps up a level where the
      one before is in the way, with a thin line down to the move. */
   if (rows.length){ const R=rows[0], lv=[];
-    for (const t of R.it){ const mine=t===R.m, sc=scoreText(t.ev, t.san), nm = mine ? label(R.ply, t.san).replace('. ','.').replace('... ','...') : t.san, w = nm.length*(mine?7.5:6.6)+(sc==='#' ? 0 : (sc.length+1)*6)+7;
+    for (const t of R.it){ const mine=t===R.m, sc=scoreText(t.ev, t.san), nm = mine ? label(R.ply, t.san).replace('. ','.').replace('... ','...') : t.san, w = nm.length*(mine?7.5:6.6)+(sc==='#' ? 0 : (sc.length+1)*6)+(t.e ? (t.e.length+1)*6 : 0)+7;
       let x=Math.max(w/2+2, Math.min(W-w/2-2, t.x)), L=0; while (lv[L]!==undefined && x-w/2 < lv[L]) L++;
       lv[L]=x+w/2; const ty = y(0)-20-L*12;
-      leads += `<line class="lead" x1="${f(t.x)}" y1="${f(y(0)-t.s*0.6-2)}" x2="${f(x)}" y2="${f(ty+3)}"/>`; top += `<text class="opt${mine?' cur':''}" x="${f(x)}" y="${f(ty)}">${nm}${sc==='#' ? '' : `<tspan class="os" dx="5">${sc}</tspan>`}</text>`;
-      if (!mine) top += `<rect class="hit" ${key(t)} x="${f(x-w/2)}" y="${f(ty-10)}" width="${f(w)}" height="12"><title>${label(R.ply, t.san)} · ${sc}${t.k===0 ? ' · the move played' : ' · another move the engine considered'}</title></rect>`; } }
+      leads += `<line class="lead" x1="${f(t.x)}" y1="${f(y(0)-t.s*0.6-2)}" x2="${f(x)}" y2="${f(ty+3)}"/>`; top += `<text class="opt${mine?' cur':''}" x="${f(x)}" y="${f(ty)}">${nm}${sc==='#' ? '' : `<tspan class="os" dx="5">${sc}</tspan>`}${t.e ? `<tspan class="os" dx="5">${t.e}</tspan>` : ''}</text>`;
+      if (!mine) top += `<rect class="hit" ${key(t)} x="${f(x-w/2)}" y="${f(ty-10)}" width="${f(w)}" height="12"><title>${label(R.ply, t.san)} · ${sc}${t.e ? ' · '+t.e : ''}${t.k===0 ? ' · the move played' : ' · another move the engine considered'}</title></rect>`; } }
   el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.style.height = H+'px';
   el.innerHTML = frame + `<g class="rows${PUSH?' push':''}">` + grid + edges + path + dots + leads + top + '</g>';
 }
@@ -593,10 +601,10 @@ function drawTape(){
 function renderDuo(){
   const P=G.plies, N=P.length, on=S.i>0, p = on ? P[S.i-1] : null, c=can(); let line='', note='';
   if (on && S.k===0){ const [w,num] = evalWords(p.ev, p.san);
-    line = `<b>${openingAt(S.i)}</b><span class="sep">·</span>${w}${num?`<span class="num">${num}</span>`:''}<span class="sep">·</span><span class="rk">${p.rank ? `The engine's ${ord(p.rank)} choice.` : `Not among the engine's top four moves.`}</span>${S.i===N ? `<span class="sep">·</span><span class="res">${G.resultText}</span>` : ''}`;
+    line = `<b>${openingAt(S.i)}</b><span class="sep">·</span>${w}${num?`<span class="num">${num}</span>`:''}<span class="sep">·</span>${eAbbr(p.rank)}${S.i===N ? `<span class="sep">·</span><span class="res">${G.resultText}</span>` : ''}`;
     note = p.note || '';
   } else if (on){ const a=p.alts[S.k-1], L=a.line, [w,num] = evalWords(a.ev, S.d===L.length-1 ? L[S.d][0] : ''), rank = (p.rank && S.k >= p.rank) ? S.k+1 : S.k;
-    line = `<b>${openingAt(S.i)}</b><span class="sep">·</span>${w}${num?`<span class="num">${num}</span>`:''}<span class="sep">·</span><span class="rk">${label(S.i, a.san)} was the engine's ${ord(rank)} choice, instead of ${label(S.i, p.san)}.</span>`; }
+    line = `<b>${openingAt(S.i)}</b><span class="sep">·</span>${w}${num?`<span class="num">${num}</span>`:''}<span class="sep">·</span><span class="rk">${label(S.i, a.san)}</span> ${eAbbr(rank)}<span class="rk">, instead of ${label(S.i, p.san)}</span>`; }
   $('dline').innerHTML = line; $('dnote').textContent = note;
   drawTape(); PUSH = false;
   for (const d of ['up','down','left','right']) $('d-'+d).setAttribute('aria-disabled', !c[d]);
