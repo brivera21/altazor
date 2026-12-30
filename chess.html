@@ -181,7 +181,8 @@ footer.site a:hover { color: var(--accent); }
 .chess-row.first { margin-bottom: 2.2rem; }
 .chess-start { display: flex; justify-content: center; margin: 0.4rem 0 2.4rem; }
 .chess-start svg { width: min(100%, 380px); height: auto; display: block; border-radius: 4px; }
-.chess-row.last { margin-top: 2.2rem; }
+.chess-row.last, .chess-row.learners { margin-top: 2.2rem; }
+.section-body h2 { color: #fff; }
 @media (max-width: 54rem) { .chess-cols { grid-template-columns: 1fr; } }
 </style>
 
@@ -330,7 +331,6 @@ footer.site a:hover { color: var(--accent); }
 <p><a href="openings.html">Openings Map</a></p>
 <p><a href="ruy-lopez.html">The Ruy Lopez</a></p>
 <p><a href="scout.html">S.C.O.U.T.</a></p>
-<p><a href="opening-trainer.html">Opening Trainer</a></p>
 </div>
 <div>
 <h2>Middle Games</h2>
@@ -338,7 +338,6 @@ footer.site a:hover { color: var(--accent); }
 <p><a href="imbalances.html">I.M.B.A.L.A.N.C.E.S.</a></p>
 <p><a href="plan.html">P.L.A.N.</a></p>
 <p><a href="candidate-moves.html">Candidate Moves</a></p>
-<p><a href="anti-blunder-trainer.html">Anti-blunder Trainer</a></p>
 </div>
 <div>
 <h2>Endgames</h2>
@@ -350,12 +349,26 @@ footer.site a:hover { color: var(--accent); }
 </div>
 </div>
 
+<div class="chess-row learners">
+<h2>Learners</h2>
+<div class="chess-cols">
+<div>
+<p><a href="opening-trainer.html">Openings Learner</a></p>
+</div>
+<div>
+<p><a href="chess-game-learner.html">Chess Game Learner</a></p>
+</div>
+<div>
+<p><a href="anti-blunder-trainer.html">Anti-blunder Trainer</a></p>
+</div>
+</div>
+</div>
+
 <div class="chess-row last">
 <h2>Miscellaneous</h2>
 <p><a href="timeline.html">50 Greatest Games</a></p>
 <p><a href="world-champions.html">World Champions</a></p>
 <p><a href="lessons.html">Lessons</a></p>
-<p><a href="chess-game-learner.html">Chess Game Learner</a></p>
 </div>
 </div>
 <footer class="site"><a href="index.html">Altazor</a> · <a href="library.html#abstractions">Abstractions</a></footer>
