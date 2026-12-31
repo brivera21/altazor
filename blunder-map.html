@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blunder Map &middot; Altazor</title>
+<meta name="description" content="The checks that come before a chess move, and the blunders that get through when one is skipped.">
+<style>
+:root { --bg:#121212; --panel:#1a1a1a; --text:#f2f2f2; --muted:#c9c9c9; --line:#4d4d4d; --accent:#58a6ff;
+        --surface:#1c1c1c; --fg:#f2f2f2; --on-fill:#14171a; --blunder:#f0a04b; --blunder-line:#f0a04b; --focus:#8cc1f5; --g:26px;
+        --display:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+        --body:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+        --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color-scheme:dark; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--bg); color:var(--text);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased; }
+.wrap { max-width:1240px; margin:0 auto; padding:32px 20px 60px; }
+header.site { border-top:4px solid var(--accent); padding-top:22px; margin-bottom:26px;
+  display:flex; align-items:baseline; gap:18px; flex-wrap:wrap; }
+.brand { font-weight:700; font-size:20px; letter-spacing:.1em; text-decoration:none;
+  color:var(--text); }
+.brand:hover { color:var(--accent); }
+nav.site a { color:var(--muted); text-decoration:none; font-size:14px; margin-right:14px; }
+nav.site a:hover { color:var(--accent); }
+h1 { margin:0 0 14px; font-size:26px; }
+h2, h3 { margin:0; }
+.note { color:var(--muted); font-size:12.5px; margin-top:26px; max-width:720px;
+  border-top:1px solid var(--line); padding-top:12px; }
+details.sources { margin-top:14px; max-width:720px; }
+details.sources > summary { cursor:pointer; color:var(--muted); font-size:12.5px;
+  letter-spacing:.06em; text-transform:uppercase; }
+details.sources > summary:hover { color:var(--accent); }
+.method { color:var(--muted); font-size:12.5px; margin:8px 0 0; }
+.method a { color:var(--accent); }
+footer.site { margin-top:60px; padding-top:18px; border-top:1px solid var(--line);
+  font-size:13px; color:var(--muted); }
+footer.site a { color:var(--muted); }
+footer.site a:hover { color:var(--accent); }
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+
+.net{position:relative;display:flex;flex-direction:column;gap:44px;padding:0 18px}
+#wires{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.row{display:grid;gap:var(--g);position:relative}
+.row{grid-template-columns:repeat(6,1fr)}
+.rowA{grid-template-columns:repeat(5,1fr);width:calc((100% - 5*var(--g))/6*5 + 4*var(--g));margin-inline:auto}
+.rowE{display:flex;justify-content:center}
+.rowE .step{flex:0 0 calc((100% - 5*var(--g))/6);min-width:9rem}
+.rowE .cols{display:block}
+.step{grid-column:span var(--n);min-width:0}
+.step h2{font-family:var(--display);font-weight:700;font-size:1.08rem;margin:0;display:flex;align-items:baseline;gap:.4em}
+.step h2 .ph{font-family:var(--body);font-weight:700;font-size:.7rem;letter-spacing:.07em;text-transform:uppercase;border:1.5px solid var(--fg);border-radius:4px;padding:0 .45em;margin-left:.3em;transform:translateY(-.12em)}
+.no{position:absolute;left:-10px;top:-10px;font-family:var(--mono);font-weight:600;font-size:.74rem;line-height:1;background:var(--fg);color:var(--bg);border-radius:999px;min-width:1.7em;height:1.7em;padding:0 .3em;display:inline-flex;align-items:center;justify-content:center}
+.step .rule{margin:1px 0 9px;font-style:italic;min-height:1.3em}
+.cols{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:var(--g)}
+.col{min-width:0}
+.check,.play{display:flex;align-items:center;justify-content:center;width:100%;min-height:3.5rem;padding:6px 10px;text-align:center;font-weight:600;font-size:.98rem;line-height:1.22;border-radius:11px;text-wrap:balance}
+.check{background:var(--surface);border:2px solid var(--fg);position:relative}
+.judge{display:flex;align-items:center;justify-content:center;width:100%;min-height:3.5rem;padding:6px 10px;text-align:center;font-weight:700;font-size:.98rem;line-height:1.22;border-radius:999px;background:var(--fg);color:var(--bg);text-wrap:balance;position:relative}
+.judge .no{background:var(--bg);color:var(--fg);box-shadow:0 0 0 1.5px var(--fg)}
+.outs.hang{margin-top:30px;padding-left:0;gap:0}
+.grp{grid-column:span var(--k,2)}
+.subs{display:grid;grid-template-columns:repeat(var(--k,2),1fr);gap:var(--g);margin-top:22px}
+.check.sub{min-height:3rem;font-size:.93rem;border-width:1.5px;border-radius:9px}
+.lbl{font-family:var(--body);font-weight:700;font-size:.78rem;fill:var(--fg);text-anchor:middle}
+/* filled in: something done, not a check */
+.check.act{background:var(--fg);color:var(--bg);border-radius:999px;font-weight:700}
+.play{background:var(--fg);color:var(--bg);border:2px solid var(--fg);border-radius:999px;font-weight:700}
+.outs{display:flex;flex-direction:column;gap:7px;margin-top:13px;padding-left:26px}
+.out{display:block;width:100%;text-align:left;border:0;border-radius:4px;padding:6px 9px;font-size:.92rem;line-height:1.22;font-weight:600;color:var(--on-fill);background:var(--blunder)}
+.out.p{background:var(--plan);font-weight:400}
+.out .lab{font-family:var(--mono);font-weight:600;font-size:.92em;background:var(--on-fill);color:var(--blunder);border-radius:3px;padding:.05em .32em;margin-right:.15em}
+.out .pc{font-family:var(--mono);font-weight:600;font-size:.94em;white-space:nowrap}
+.w{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.w.s{stroke:var(--fg)} .w.b{stroke:var(--blunder-line)} .w.p{stroke:var(--plan-line);stroke-dasharray:5 4} .w.y{stroke:var(--yes);stroke-width:2.6} .w.n{stroke:var(--no);stroke-width:2.6}
+.ah-s{fill:var(--fg)} .ah-b{fill:var(--blunder-line)} .ah-p{fill:var(--plan-line)} .ah-y{fill:var(--yes)} .ah-n{fill:var(--no)}
+.net.dim .check,.net.dim .out,.net.dim .play,.net.dim .judge,.net.dim .w,.net.dim .lbl{opacity:.28}
+.net.dim .on{opacity:1}
+.check,.out,.play,.judge,.w{transition:opacity .12s}
+.caption{max-width:62ch;margin:22px auto 0;text-align:center;text-wrap:balance}
+
+@media (max-width:980px){
+  :root{--g:20px}
+  main{padding:14px 10px 24px}
+  .net{gap:30px}
+  .row,.rowA{display:flex;flex-direction:column;gap:30px;width:auto;margin:0}
+  .step h2{justify-content:center}
+  .step .rule{text-align:center}
+  .cols{display:flex;flex-wrap:wrap;justify-content:center;row-gap:40px}
+  .col{flex:0 0 calc((100% - 2*var(--g))/3)}
+  .col.grp{flex:0 0 100%}
+  .rowE .step{flex:0 0 auto;width:calc((100% - 2*var(--g))/3);align-self:center}
+  .rowE .col{flex:none}
+  .outs{padding-left:18px}
+  .outs.hang{padding-left:0}
+  .check,.play,.judge{font-size:.92rem;padding:6px 7px}
+  .out{font-size:.86rem;padding:5px 7px}
+}
+@media (prefers-reduced-motion:reduce){ .check,.out,.play,.judge,.w{transition:none} }
+@media (max-width:460px){ .out{font-size:.78rem} .check,.play{font-size:.84rem} }
+@media (min-width:981px){ .check,.play{font-size:min(.98rem,1.28vw)} .check.sub{font-size:min(.93rem,1.22vw)} .out{font-size:min(.92rem,1.2vw)} }
+
+.wrap{max-width:1300px}
+.net{font-size:1rem;line-height:1.3;margin-top:6px}
+.net h2{border:0;padding:0;color:var(--fg);letter-spacing:normal;text-transform:none}
+a.check{text-decoration:none}
+.note,.method{color:var(--text);font-size:14px}
+.note a,.method a{color:var(--accent)}
+details.sources > summary{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="site">
+  <a class="brand" href="index.html">ALTAZOR</a>
+  <nav class="site"><a href="chess.html">&larr; Chess</a>
+</nav>
+</header>
+<h1>Blunder Map</h1>
+<div class="net" id="net">
+  <svg id="wires" aria-hidden="true"></svg>
+  <div class="row rowA">
+    <section class="step" style="--n:3"><h2>Their move<span class="ph">Read</span></h2><p class="rule">Update, do not rescan</p><div class="cols"><div class="col"><button class="check sp"><span class="no">1</span>What does it attack?</button><div class="outs"><button class="out b"><span class="lab">1a</span> Leaving an attacked piece&nbsp;<span class="pc">7%</span></button><button class="out b"><span class="lab">1b</span> Leaving an outnumbered piece&nbsp;<span class="pc">3%</span></button><button class="out b"><span class="lab">1c</span> Leaving a piece already hanging&nbsp;<span class="pc">3%</span></button></div></div><div class="col"><button class="check sp"><span class="no">2</span>What does it enable?</button><div class="outs"><button class="out b"><span class="lab">2a</span> Missing a fork, pin, skewer or double attack&nbsp;<span class="pc">5%</span></button><button class="out b"><span class="lab">2b</span> Missing a threat that must be met now&nbsp;<span class="pc">4%</span></button><button class="out b"><span class="lab">2c</span> Missing a mate threat or a dangerous check&nbsp;<span class="pc">3%</span></button></div></div><div class="col"><button class="check sp"><span class="no">3</span>Does it open a line of attack?</button><div class="outs"><button class="out b"><span class="lab">3a</span> Leaving a piece on the opened line&nbsp;<span class="pc">2%</span></button></div></div></div></section>
+    <section class="step" style="--n:2"><h2>My move<span class="ph">Consider</span></h2><p class="rule">Checks and captures first</p><div class="cols"><div class="col"><button class="check sp"><span class="no">4</span>Can I win something now?</button><div class="outs"><button class="out b"><span class="lab">4a</span> Missing a winning capture or check&nbsp;<span class="pc">7%</span></button></div></div><div class="col"><a class="check act sp" href="candidate-moves.html">Determine candidate moves</a></div></div></section>
+  </div>
+  <div class="row">
+    <section class="step" style="--n:3"><h2>If I play it<span class="ph">Evaluate</span></h2><p class="rule">What the move changes</p><div class="cols"><div class="col"><button class="check sp"><span class="no">5</span>Is the landing square safe?</button><div class="outs"><button class="out b"><span class="lab">5a</span> Moving onto an attacked square&nbsp;<span class="pc">8%</span></button></div></div><div class="col"><button class="check sp"><span class="no">6</span>What would the piece stop guarding or blocking?</button><div class="outs"><button class="out b"><span class="lab">6a</span> Moving a defender away or opening a line&nbsp;<span class="pc">6%</span></button></div></div><div class="col"><button class="check sp"><span class="no">7</span>If capturing, is the captured piece defended?</button><div class="outs"><button class="out b"><span class="lab">7a</span> Taking a defended piece&nbsp;<span class="pc">5%</span></button></div></div></div></section>
+    <section class="step" style="--n:3"><h2>Their replies<span class="ph">Anticipate</span></h2><p class="rule">Checks, captures, threats</p><div class="cols"><div class="col grp" style="--k:3"><button class="check sp">Does a reply...</button><div class="subs"><div class="col"><button class="check sub sp"><span class="no">8</span>...hit two targets?</button><div class="outs"><button class="out b"><span class="lab">8a</span> Allowing a fork&nbsp;<span class="pc">6%</span></button><button class="out b"><span class="lab">8b</span> Allowing a pin or skewer&nbsp;<span class="pc">5%</span></button><button class="out b"><span class="lab">8c</span> Allowing a double attack&nbsp;<span class="pc">2%</span></button></div></div><div class="col"><button class="check sub sp"><span class="no">9</span>...attack a piece I cannot save?</button><div class="outs"><button class="out b"><span class="lab">9a</span> Allowing a threat that cannot be met&nbsp;<span class="pc">9%</span></button></div></div><div class="col"><button class="check sub sp"><span class="no">10</span>...give a dangerous check?</button><div class="outs"><button class="out b"><span class="lab">10a</span> Allowing a check that starts an attack&nbsp;<span class="pc">5%</span></button><button class="out b"><span class="lab">10b</span> Allowing mate&nbsp;<span class="pc">2%</span></button></div></div></div></div></div></section>
+  </div>
+  <div class="row rowE"><section class="step"><div class="cols"><div class="col"><div class="play sp" id="h2">Play the move</div></div></div></section></div>
+</div>
+
+<p class="note">The checks run in order before a move. Each orange box is a blunder that gets through when the check above it is skipped, with its share of lost games. The <a href="anti-blunder-trainer.html">Anti-blunder Trainer</a> uses the same labels.</p>
+<details class="sources"><summary>Sources</summary>
+<p class="method">The shares are from 785 decisive rated blitz and rapid games played on Lichess on November 1, 2026, between two players both rated 1400 to 1799 (<a href="https://database.lichess.org/">Lichess open database</a>). A move is a blunder here when it gives up more than 20 points of winning chance in the Lichess analysis, and each lost game is counted once, by the loser's costliest blunder. The kinds were sorted by a program with Stockfish 16.</p>
+<p class="method">The kinds shown cover 83% of those games. The rest were lost to blunders of other kinds, such as deeper or positional ones, or without any single blunder. A fork, pin, mate or other tactic is counted under check 2 when the opponent's reply would already have worked had the player passed, and under checks 8 to 10 when the blunder itself made it possible.</p>
+</details>
+
+<footer class="site"><a href="index.html">Altazor</a> &middot; <a href="chess.html">Chess</a> &middot; Fundamentals</footer>
+</div>
+
+<script>
+const net = document.getElementById('net'), svg = document.getElementById('wires'), NS = 'http://www.w3.org/2000/svg';
+const SAY = { y:'yes', n:'no' };
+const DEFS = '<defs>' + ['s','b','p','y','n'].map(k =>
+  `<marker id="ah-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-${k}" d="M0 1L10 5L0 9z"/></marker>`).join('') + '</defs>';
+
+/* a node's box, in the network's own coordinates */
+function box(el){
+  const a = el.getBoundingClientRect(), o = net.getBoundingClientRect();
+  return { l:a.left-o.left, r:a.right-o.left, t:a.top-o.top, b:a.bottom-o.top, cx:(a.left+a.right)/2-o.left, cy:(a.top+a.bottom)/2-o.top };
+}
+function wire(d, kind, key, head = true){
+  const p = document.createElementNS(NS, 'path');
+  p.setAttribute('d', d); p.setAttribute('class', 'w ' + kind); if (head) p.setAttribute('marker-end', `url(#ah-${kind})`);
+  p.dataset.key = key; svg.appendChild(p);
+}
+function word(x, y, s){
+  const t = document.createElementNS(NS, 'text');
+  t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('class', 'lbl'); t.textContent = s; svg.appendChild(t);
+}
+/* the height of the clear channel under the line of columns that holds el */
+function under(el){
+  const col = el.closest('.col'), step = el.closest('.step'), ct = box(col).t;
+  const line = [...step.querySelectorAll('.col')].filter(c => Math.abs(box(c).t - ct) < 14);
+  const cols = [...step.querySelectorAll('.col')], last = cols[cols.length - 1];
+  if (line.includes(last)) return box(step).b;                       /* the last line of the step: its bottom edge */
+  return Math.max(...line.map(c => box(c).b));
+}
+function over(el){   /* where the line of columns that holds el begins */
+  const step = el.closest('.step'), first = step.querySelector('.sp');
+  return first === el ? box(step).t : box(el.closest('.col')).t;
+}
+function draw(){
+  svg.innerHTML = DEFS;
+  const W = net.offsetWidth; svg.setAttribute('width', W); svg.setAttribute('height', net.offsetHeight);
+  /* the order of the checks: straight along a line, and around its end to the start of the next */
+  const spine = [...net.querySelectorAll('.sp')], mids = [];
+  for (let i = 0; i < spine.length - 1; i++){
+    const a = box(spine[i]), b = box(spine[i+1]), ans = spine[i].dataset.a;   /* y or n where the arrow is the answer to a yes-or-no question */
+    if (spine[i+1].closest('.subs') && !spine[i].closest('.subs')) wire(`M${b.cx} ${a.b}V${b.t - 1}`, 's', 'spine');   /* "Does a reply..." down to the first of its checks */
+    else if (Math.abs(a.t - b.t) < 14 && b.l > a.r){
+      const y = a.t + Math.min(a.b - a.t, b.b - b.t) / 2;   /* level with the middle of the shorter of the two */
+      wire(`M${a.r} ${y}H${b.l - 1}`, ans || 's', 'spine');
+      if (ans) word((a.r + b.l) / 2, y - 7, spine[i].dataset.say || SAY[ans]);
+    } else if (spine[i+1].closest('.col').classList.contains('grp') && !spine[i+1].closest('.subs')){
+      const x = Math.max(a.r, b.r) + 13;   /* "Does a reply..." is as wide as its row: straight down the margin and in from the right */
+      wire(`M${a.r} ${a.cy}H${x}V${b.cy}H${b.r + 1}`, ans || 's', 'spine');
+    } else {
+      const ym = (under(spine[i]) + over(spine[i+1])) / 2; mids[i] = ym;
+      wire(`M${a.r} ${a.cy}h13V${ym}H${b.l - 13}V${b.cy}H${b.l - 1}`, ans || 's', 'spine');
+      if (ans) word(b.l - 30, b.cy + 4, spine[i].dataset.say || SAY[ans]);
+    }
+  }
+  /* from each check down to the blunders under it */
+  net.querySelectorAll('.col').forEach(col => {
+    const c = col.querySelector(':scope > .check'); if (!c) return;
+    const cb = box(c);
+    col.querySelectorAll(':scope > .outs > .out').forEach(o => { const ob = box(o), x = ob.l - 15; wire(`M${x} ${cb.b}V${ob.cy}H${ob.l - 1}`, o.classList.contains('p') ? 'p' : 'b', o.dataset.key); });
+  });
+  paint();
+}
+
+/* tracing a link: hover or focus shows it, a click keeps it */
+let PIN = null, HOVER = null;
+net.querySelectorAll('.out').forEach((o, i) => { o.dataset.key = 'o' + i; });
+function keysOf(el){
+  if (!el) return null;
+  if (el.classList.contains('out')) return { nodes:[el, el.closest('.col').querySelector('.check')], keys:[el.dataset.key] };
+  const col = el.closest('.col'), outs = [...col.querySelectorAll('.out')];
+  return { nodes:[el, ...col.querySelectorAll('.check'), ...outs], keys:outs.map(o => o.dataset.key) };
+}
+function paint(){
+  const k = keysOf(HOVER || PIN);
+  net.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
+  net.classList.toggle('dim', !!k);
+  if (!k) return;
+  k.nodes.forEach(n => n.classList.add('on'));
+  svg.querySelectorAll('.w').forEach(p => { if (k.keys.includes(p.dataset.key)) p.classList.add('on'); });
+}
+net.querySelectorAll('button.out,button.check').forEach(el => {
+  el.addEventListener('mouseenter', () => { HOVER = el; paint(); });
+  el.addEventListener('mouseleave', () => { HOVER = null; paint(); });
+  el.addEventListener('focus', () => { HOVER = el; paint(); });
+  el.addEventListener('blur', () => { HOVER = null; paint(); });
+  el.addEventListener('click', () => { PIN = PIN === el ? null : el; paint(); });
+});
+
+draw();
+addEventListener('resize', draw);
+if (self.ResizeObserver) new ResizeObserver(draw).observe(net);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+</script>
+</body>
+</html>
