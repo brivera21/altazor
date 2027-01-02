@@ -79,42 +79,46 @@ details p{margin:8px 0 0}
 .their{margin:0 0 10px;font-weight:600}
 .their span{font-family:var(--mono);margin-left:.5em}
 .sk{margin:0 0 2px;font-weight:600}
-.move{font-family:var(--mono);font-weight:600;font-size:2rem;line-height:1.1;margin:2px 0 14px}
+/* The column keeps one structure: every part is laid out from the start, and the answer only fills in words and colors. */
+.move{font-family:var(--mono);font-weight:600;font-size:1.75rem;line-height:1.1;margin:0 0 10px}
 .ans{display:flex;gap:12px}
-.ans button{flex:1;padding:16px 10px;font-size:1.25rem;font-weight:700;border-radius:8px;border:2.5px solid var(--fg);background:var(--surface)}
-.ans button:hover{background:var(--fg);color:var(--bg)}
+.ans button{flex:1;padding:10px;font-size:1.2rem;line-height:1.3;font-weight:700;border-radius:8px;border:2.5px solid var(--fg);background:var(--surface)}
+.side:not(.done) .ans button:hover{background:var(--fg);color:var(--bg)}
+.side.done .ans button{cursor:default;border-color:var(--line)}
+.side.done .ans button.right{border-color:var(--good);background:var(--good);color:#14171a}
+.side.done .ans button.wrong{border-color:var(--bad);color:var(--bad)}
 .ans.two button{font-family:var(--mono);font-weight:600}
 .clock{height:8px;border:1.5px solid var(--fg);border-radius:4px;margin:14px 0 0;overflow:hidden}
 .clock i{display:block;height:100%;width:100%;background:var(--fg);transform-origin:left}
-.verdict{font-family:var(--display);font-weight:700;font-size:1.7rem;line-height:1.15;margin:0}
-.was{font-weight:700;font-size:1.2rem;margin:4px 0 12px}
+.was{font-weight:700;font-size:1.15rem;line-height:1.3;height:1.3em;margin:8px 0 8px}
 .was.ok{color:var(--good)}.was.no{color:var(--bad)}
-.ln{margin:0 0 10px}
+.ln{margin:0 0 8px}
+.side:not(.done) .ln .hid{visibility:hidden}
 .ln .lab{font-weight:700;margin:0}
 .kd{font-weight:600;margin:0 0 2px}
 .ln.better .lab{color:var(--up)}
-.line{font-family:var(--mono);font-weight:500;font-size:1.08rem;line-height:1.9;margin:0}
+.line{font-family:var(--mono);font-weight:500;font-size:1.08rem;line-height:1.7;margin:0}
 .line .tk{border-radius:4px;padding:2px 5px;cursor:pointer;white-space:nowrap}
 .line .tk:hover{outline:2px solid var(--fg)}
 .ln.game .tk.me.on{background:var(--hl-light);color:#14171a}
 .ln.better .tk.me.on{background:var(--up-light);color:#14171a}
 .line .tk.op.on{background:var(--op-light);color:#14171a}
 #no{font-family:var(--mono)}
-.nav{display:flex;gap:10px;margin-top:6px}
-.nav button{padding:12px 16px;font-weight:700;border-radius:8px;border:2.5px solid var(--fg);background:var(--surface)}
-.nav button:hover:not([disabled]){background:var(--fg);color:var(--bg)}
+.nav{display:flex;gap:10px;margin:0 0 14px}
+.nav button{padding:10px 15px;font-weight:700;border-radius:8px;border:2.5px solid var(--fg);background:var(--surface)}
+.nav button:hover:not([disabled]):not([aria-pressed="true"]){background:var(--fg);color:var(--bg)}
 .nav button[disabled]{opacity:.35;cursor:default}
-.nav .next{flex:1;font-size:1.15rem}
-.atk{margin-top:12px}
-.atk button{padding:8px 16px;font-weight:700;border-radius:8px;border:2.5px solid var(--fg);background:var(--surface)}
-.atk button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.nav .next{flex:1}
+.nav button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .legend{list-style:none;margin:10px 0 0;padding:0;font-size:.92rem;font-weight:600;line-height:1.3}
 .legend li{display:flex;align-items:center;gap:9px;margin:5px 0}
 .legend svg{width:22px;height:22px;flex:none;border-radius:3px}
-.tally{margin:22px 0 0;font-weight:600;border-top:1.5px solid var(--line);padding-top:12px;display:grid;grid-template-columns:auto auto;gap:2px 18px;justify-content:start;font-variant-numeric:tabular-nums}
-.tally b{font-family:var(--mono);font-weight:600}
+.tally{margin:12px 0 0;font-weight:600;display:flex;flex-wrap:wrap;gap:2px 22px;font-variant-numeric:tabular-nums}
+.tally b{font-family:var(--mono);font-weight:600;margin-left:.5em}
 [hidden]{display:none!important}
-@media (max-width:820px){ .drill{grid-template-columns:1fr;--S:min(100%,calc(100vh - 330px));} .board{max-width:var(--S);margin:0 auto} .move{font-size:1.6rem;margin-bottom:10px} .kinds .hd,.kinds .row{grid-template-columns:minmax(0,1fr) 92px 84px;gap:8px} .kinds .bar{display:none} }
+@media (max-width:820px){ .drill{grid-template-columns:1fr;--S:min(100%,calc(100vh - 365px));} .board{max-width:var(--S);margin:0 auto} .move{font-size:1.5rem} .kinds .hd,.kinds .row{grid-template-columns:minmax(0,1fr) 92px 84px;gap:8px} .kinds .bar{display:none} }
+.side{container-type:inline-size}
+@container (max-width:500px){ .ln .kd,.ln .sk{min-height:2.9em} .line{min-height:3.4em} .nav button{padding:10px 11px} }
 
 .wrap{max-width:1160px}
 .drill{--S:min(100%,clamp(280px,calc(100vh - 200px),620px))}
@@ -148,24 +152,18 @@ details.sources > summary{color:var(--text)}
     <svg class="board" id="board" viewBox="0 0 800 800" role="img" aria-label="The position"></svg>
     <div class="side">
       <p class="their" id="their">Their move<span id="their-m"></span></p>
-      <div id="ask">
-        <p class="move" id="move"></p>
-        <div class="ans" id="ans"><button id="b-safe">Safe</button><button id="b-not">Not safe</button></div>
-        <div class="clock" id="clock" hidden><i id="clock-i"></i></div>
-      </div>
-      <div id="fb" hidden>
-        <p class="verdict" id="verdict"></p>
-        <p class="was" id="was"></p>
-        <div id="rows"></div>
-        <div class="nav"><button id="b-prev" aria-label="Back one move">‹</button><button id="b-fwd" aria-label="Forward one move">›</button><button class="next" id="b-next">Next</button></div>
-        <div class="atk"><button id="b-atk" aria-pressed="false">Attacks</button>
-          <ul class="legend" id="legend" hidden>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="var(--sq-light)"/><path d="M-2 8L8-2M-2 20L20-2M4 26L26 4M16 26L26 16" stroke="#14171a" stroke-opacity=".5" stroke-width="3.4"/></svg>Square the opponent attacks</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="var(--fg)" stroke-width="2.6" stroke-dasharray="4.5 3.4"/></svg>Piece that nothing defends</li>
-            <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#e0352b" stroke-width="3.6"/></svg>Piece under attack that is undefended or worth more than its attacker</li>
-          </ul></div>
-      </div>
-      <div class="tally" id="tally" hidden></div>
+      <p class="move" id="move"></p>
+      <div class="ans" id="ans"><button id="b-safe">Safe</button><button id="b-not">Not safe</button></div>
+      <div class="clock" id="clock" hidden><i id="clock-i"></i></div>
+      <p class="was" id="was" aria-live="polite"></p>
+      <div class="nav"><button id="b-prev" aria-label="Back one move">‹</button><button id="b-fwd" aria-label="Forward one move">›</button><button id="b-atk" aria-pressed="false">Attacks</button><button class="next" id="b-next">Next</button></div>
+      <div id="rows"></div>
+      <div class="tally" id="tally"></div>
+      <ul class="legend" id="legend" hidden>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="var(--sq-light)"/><path d="M-2 8L8-2M-2 20L20-2M4 26L26 4M16 26L26 16" stroke="#14171a" stroke-opacity=".5" stroke-width="3.4"/></svg>Square the opponent attacks</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="var(--fg)" stroke-width="2.6" stroke-dasharray="4.5 3.4"/></svg>Piece that nothing defends</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#e0352b" stroke-width="3.6"/></svg>Piece under attack that is undefended or worth more than its attacker</li>
+      </ul>
     </div>
   </div>
 </section>
@@ -280,15 +278,23 @@ function ask(){
   $('their-m').textContent = CUR.w ? `${CUR.n-1}... ${CUR.m[1]}` : `${CUR.n}. ${CUR.m[1]}`;
   STEP=0; DONE=false; T0=performance.now();
   const two=V==='c'; if (two) ORDER = Math.random()<0.5 ? ['l','g'] : ['g','l'];
-  tally(); $('ask').hidden=false; $('fb').hidden=true; $('move').hidden=two; $('move').textContent=numbered(0); $('ans').classList.toggle('two', two);
+  tally(); fill(); $('was').textContent=''; $('b-safe').className=$('b-not').className=''; $('move').hidden=two; $('move').textContent=numbered(0); $('ans').classList.toggle('two', two);
   $('b-safe').textContent = two ? numbered(0, CUR[ORDER[0]]) : 'Safe'; $('b-not').textContent = two ? numbered(0, CUR[ORDER[1]]) : 'Not safe';
   draw();
   clearTimeout(TIMER); const c=$('clock'), bar=$('clock-i'); c.hidden=!DB.clock;
   if (DB.clock){ bar.style.transition='none'; bar.style.transform='scaleX(1)'; void bar.offsetWidth;
     bar.style.transition=`transform ${DB.clock}s linear`; bar.style.transform='scaleX(0)'; TIMER=setTimeout(()=>answer(null), DB.clock*1000); }
 }
+/* Both lines are written into the page with the question, unseen, so that the answer shows them without moving anything. */
+function fill(){ const it=CUR;
+  const row = a => `<div class="ln ${a==='l'?'game':'better'}"><p class="lab">${a==='l' ? 'In the game' : 'Better'}</p>` + (a==='l' ? `<p class="kd hid">${tag(it.t)}</p><p class="sk hid">Check ${kindOf(it.t).c}: ${kindOf(it.t).q}</p>` : '')
+    + `<p class="line hid" data-a="${a}">${it[a].map((x,i)=>`<span class="tk ${i%2===0?'me':'op'}" data-k="${i+1}">${numbered(i, it[a])}</span>`).join(' ')}</p></div>`;
+  $('rows').innerHTML = row('l') + row('g'); state(); }
+function state(){ document.querySelector('.side').classList.toggle('done', DONE);
+  $('b-next').disabled = $('b-atk').disabled = !DONE; if (!DONE) $('b-prev').disabled = $('b-fwd').disabled = true; }
 function answer(a){   // a: true for Safe and false for Not safe, or 0 and 1 for the first and second move offered, or null when time ran out
   if (DONE) return; DONE=true; clearTimeout(TIMER);
+  if (DB.clock){ const bar=$('clock-i'), at=getComputedStyle(bar).transform; bar.style.transition='none'; bar.style.transform=at; }
   const it=CUR, two=V==='c', id=it.no+V, now=Date.now(); let safe, right;
   if (two){ const took = a===null ? null : ORDER[a]; right = took==='g'; ACT = took || 'l'; LINE=it[ACT]; safe = ACT==='g';
     const st=stat(it.t, DB.st2); right ? st.y++ : st.n++; right ? SES.cy++ : SES.cn++; }
@@ -299,12 +305,11 @@ function answer(a){   // a: true for Safe and false for Not safe, or 0 and 1 for
   if (!right) DB.rev[id]={box:0, due:now+GAP[0]};
   else if (r){ r.box++; if (r.box>=GAP.length) delete DB.rev[id]; else r.due=now+GAP[r.box]; }
   save();
-  $('ask').hidden=true; $('fb').hidden=false;
-  const v=$('verdict'); v.textContent = it.t===WIN ? (safe ? 'Wins something' : 'Misses a win') : safe ? 'Safe' : 'Not safe'; v.hidden = two && a===null; $('was').className='was '+(right?'ok':'no');
+  const good = two ? ORDER.indexOf('g') : safe ? 0 : 1, took = a===null ? -1 : two ? a : a ? 0 : 1, B=[$('b-safe'), $('b-not')];
+  B[good].className='right'; if (took>=0 && took!==good) B[took].className='wrong';
+  $('was').className='was '+(right?'ok':'no');
   $('was').textContent = right ? 'Correct' : a===null ? 'Out of time' : two ? 'Wrong' : safe ? 'False alarm' : 'Missed';
-  const row = a => `<div class="ln ${a==='l'?'game':'better'}"><p class="lab">${a==='l' ? 'In the game' : 'Better'}</p>` + (a==='l' ? `<p class="kd">${tag(it.t)}</p><p class="sk">Check ${kindOf(it.t).c}: ${kindOf(it.t).q}</p>` : '')
-    + `<p class="line" data-a="${a}">${it[a].map((x,i)=>`<span class="tk ${i%2===0?'me':'op'}" data-k="${i+1}">${numbered(i, it[a])}</span>`).join(' ')}</p></div>`;
-  $('rows').innerHTML = row(ACT) + row(ACT==='l' ? 'g' : 'l');
+  state();
   tally();
   /* play the move, then the reply to it */
   const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, last = Math.min(2, LINE.length);
@@ -316,9 +321,8 @@ function show(k, a){ if (a){ ACT=a; LINE=CUR[a]; }
   document.querySelectorAll('#rows .line').forEach(l=>l.querySelectorAll('.tk').forEach(t=>t.classList.toggle('on', l.dataset.a===ACT && +t.dataset.k===STEP)));
   $('b-prev').disabled = STEP===0; $('b-fwd').disabled = STEP===LINE.length; draw(); }
 function tally(){ const t=$('tally'), u=SES.uy+SES.un, s=SES.sy+SES.sn, c=SES.cy+SES.cn;   // this visit's count for the drill in use
-  t.hidden = V==='c' ? !c : !(u+s);
-  t.innerHTML = V==='c' ? `<span>Right move chosen</span><b>${SES.cy} of ${c}</b>`
-    : `<span>Blunders caught</span><b>${SES.uy} of ${u}</b><span>False alarms</span><b>${SES.sn} of ${s}</b>`; }
+  t.innerHTML = V==='c' ? `<span>Right move chosen<b>${SES.cy} of ${c}</b></span>`
+    : `<span>Blunders caught<b>${SES.uy} of ${u}</b></span><span>False alarms<b>${SES.sn} of ${s}</b></span>`; }
 /* ---- the list of kinds ---- */
 function menu(){
   const max=Math.max(...KINDS.map(k=>k.share)), ST = DB.mode==='choose' ? DB.st2 : DB.st, got = k => { const s=(k===WIN ? DB.st2 : ST)[k]; return s && (s.y+s.n) ? `${s.y} of ${s.y+s.n}` : ''; };
@@ -336,11 +340,11 @@ function home(){ clearTimeout(TIMER); CUR=null; $('view').hidden=true; $('menu')
 $('kinds').addEventListener('click', e=>{ const b=e.target.closest('.row'); if (b) open(b.dataset.k); });
 $('mode').addEventListener('click', e=>{ const b=e.target.closest('button'); if (b){ DB.mode=b.dataset.m; save(); menu(); } });
 $('clk').addEventListener('click', e=>{ const b=e.target.closest('button'); if (b){ DB.clock=+b.dataset.s; save(); menu(); } });
-$('home').onclick=home; $('b-safe').onclick=()=>answer(V==='c' ? 0 : true); $('b-not').onclick=()=>answer(V==='c' ? 1 : false); $('b-next').onclick=ask;
+$('home').onclick=home; $('b-safe').onclick=()=>answer(V==='c' ? 0 : true); $('b-not').onclick=()=>answer(V==='c' ? 1 : false); $('b-next').onclick=()=>{ if (DONE) ask(); };
 const atkSet = () => { $('b-atk').setAttribute('aria-pressed', !!DB.atk); $('legend').hidden=!DB.atk; };
 $('b-atk').onclick=()=>{ DB.atk=!DB.atk; save(); atkSet(); draw(); }; atkSet();
 $('b-prev').onclick=()=>show(STEP-1); $('b-fwd').onclick=()=>show(STEP+1);
-$('rows').addEventListener('click', e=>{ const t=e.target.closest('.tk'); if (t) show(+t.dataset.k, t.parentNode.dataset.a); });
+$('rows').addEventListener('click', e=>{ const t=e.target.closest('.tk'); if (t && DONE) show(+t.dataset.k, t.parentNode.dataset.a); });
 document.addEventListener('keydown', e=>{
   if ($('view').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
   const k=e.key;
